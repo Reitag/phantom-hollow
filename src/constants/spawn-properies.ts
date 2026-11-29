@@ -5,8 +5,8 @@ export const PLAYER_SPAWN_POSITION = { x: 540, y: 520 }; // start
 //export const PLAYER_SPAWN_POSITION = { x: 18040, y: 392 }; // boss
 
 // Enemy's spawn distance
-export const SPAWN_DISTANCE = 800;
-export const DESPAWN_DISTANCE = 900;
+export const SPAWN_DISTANCE = 1100;
+export const DESPAWN_DISTANCE = 1200;
 
 // Enemy's destroy and respawn time
 export const DESTROY_TIME = 20_000;

@@ -54,7 +54,7 @@ export class InventoryPanel extends Panel {
           stroke: '#000',
           strokeThickness: 2,
         })
-        .setDepth(11);
+        .setDepth(this.ICON_DEPTH + 1);
     } else {
       slot.quantityText.setText(quantity.toString());
     }

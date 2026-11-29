@@ -161,7 +161,7 @@ export abstract class Panel {
         strokeThickness: 3,
       })
       .setOrigin(0, 0)
-      .setDepth(10)
+      .setDepth(this.ICON_DEPTH + 2)
       .setAlpha(0.9);
   }
 

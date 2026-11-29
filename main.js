@@ -2,6 +2,9 @@ import { app, BrowserWindow, shell, ipcMain } from 'electron';
 import { fileURLToPath } from 'url';
 import path from 'path';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+let mainWindow = null;
+
 const onSecondInstance = () => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
@@ -10,8 +13,18 @@ const onSecondInstance = () => {
 };
 
 const onSetFullscreen = (_event, flag) => {
-  if (mainWindow) {
-    mainWindow.setFullScreen(Boolean(flag));
+  if (!mainWindow) return;
+  const isFull = Boolean(flag);
+
+  if (isFull) {
+    mainWindow.setResizable(true);
+    mainWindow.setFullScreenable(true);
+    mainWindow.setFullScreen(true);
+  } else {
+    mainWindow.setFullScreen(false);
+    mainWindow.setResizable(false);
+    mainWindow.setContentSize(1024, 640);
+    mainWindow.center();
   }
 };
 
@@ -30,9 +43,6 @@ const onWindowAllClosed = () => {
   }
 };
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-let mainWindow = null;
-
 const gotTheLock = app.requestSingleInstanceLock();
 
 if (!gotTheLock) {
@@ -46,16 +56,20 @@ function createWindow() {
     width: 1024,
     height: 640,
     fullscreen: false,
-    useContentSize: true,
-    resizable: false, // do not allow to resize the window
+    fullscreenable: true,
+    resizable: true,
+    show: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'favicon.png'),
     webPreferences: {
       contextIsolation: true,
-      nodeIntegration: false, // false as default in new versions
-      preload: path.join(__dirname, 'preload.cjs'), // For Electron's FullScreen mode
+      nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
+
+  mainWindow.setContentSize(1024, 640);
+  mainWindow.center();
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https:') || url.startsWith('http:')) {
@@ -65,18 +79,25 @@ function createWindow() {
   });
 
   mainWindow.webContents.once('did-finish-load', async () => {
+    let shouldFullscreen = false;
     try {
       const raw = await mainWindow.webContents.executeJavaScript(
         `localStorage.getItem('embercrest-rising-settings')`
       );
       if (raw) {
         const settings = JSON.parse(raw);
-        if (settings.fullscreen) {
-          mainWindow.setFullScreen(true);
-        }
+        shouldFullscreen = Boolean(settings.fullscreen);
       }
     } catch {
       // Just ignore it
+    }
+
+    mainWindow.show();
+
+    if (shouldFullscreen) {
+      mainWindow.setFullScreen(true);
+    } else {
+      mainWindow.setResizable(false);
     }
   });
 
@@ -84,7 +105,6 @@ function createWindow() {
     mainWindow = null;
   });
 
-  // join is safer
   mainWindow.loadFile(path.join(__dirname, 'build/index.html'));
 }
 
