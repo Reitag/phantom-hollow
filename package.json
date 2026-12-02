@@ -9,7 +9,7 @@
   ],
   "description": "2D ARPG",
   "private": true,
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "type": "module",
   "main": "main.js",
   "scripts": {
