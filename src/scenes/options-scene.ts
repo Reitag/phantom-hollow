@@ -9,6 +9,17 @@ export class OptionsScene extends BaseScene {
   private showDeleteBtn: boolean = true;
   private fromPause: boolean = false;
 
+  private musicVolumeText: Phaser.GameObjects.Text | null = null;
+  private sfxVolumeText: Phaser.GameObjects.Text | null = null;
+  private fullscreenToggleBtn: Phaser.GameObjects.Image | null = null;
+  private resetSettingsBtn: Phaser.GameObjects.Image | null = null;
+
+  private currentMusicVolume: number = 40;
+  private currentSFXVolume: number = 80;
+  private currentFullscreen: boolean = false;
+
+  private isResetting: boolean = false;
+
   private onEnterFullscreen?: () => void;
   private onLeaveFullscreen?: () => void;
 
@@ -49,24 +60,42 @@ export class OptionsScene extends BaseScene {
     this.scene.bringToTop();
 
     const centerX = this.menuX;
-    const startY = this.menuStartY - 200;
+    const startY = this.menuStartY - 210;
     // Works from Main Menu
     if (this.showDeleteBtn) this.createSoftParchmentGlow(centerX, 285, 740, 520);
 
     this.createAudioControls(centerX, startY);
-    this.createDisplayControls(centerX, startY + 180);
+    this.createDisplayControls(centerX, startY + 170);
+
+    // Reset settings
+    const resetBtnY = startY + 275;
+    this.resetSettingsBtn = this.createButton(centerX, resetBtnY, {
+      key: UI.MISC_UI_RESET_SETTINGS_BTN,
+      action: () => {
+        this.resetToDefaults();
+      },
+    });
+    this.buttons.push(this.resetSettingsBtn);
+
+    this.updateResetButtonState();
 
     if (this.showDeleteBtn && SaveService.hasSave()) {
-      const deleteBtnY = startY + 280;
-      const deleteBtn = this.createButton(centerX, deleteBtnY, {
+      const deleteBtn = this.createButton(centerX + 205, this.backY, {
         key: UI.MISC_UI_DLT_SAVE_DATA_BTN,
         action: () => {
-          this.openConfirmDialog('Are you sure you want to delete progress?', () => {
-            SaveService.clear(true);
-            this.removeButtonListeners(deleteBtn);
-            deleteBtn.destroy();
-            this.buttons = this.buttons.filter((btn) => btn !== deleteBtn);
-          });
+          this.openConfirmDialog(
+            'Are you sure you want to delete progress?',
+            () => {
+              SaveService.clear(true);
+              this.removeButtonListeners(deleteBtn);
+              deleteBtn.destroy();
+              this.buttons = this.buttons.filter((btn) => btn !== deleteBtn);
+              this.updateResetButtonState();
+            },
+            () => {
+              this.updateResetButtonState();
+            }
+          );
         },
       });
 
@@ -84,8 +113,8 @@ export class OptionsScene extends BaseScene {
   }
 
   private createAudioControls(x: number, y: number): void {
-    let currentMusicVolume = Math.round(this.game.audioService.musicVolume * 100);
-    let currentSFXVolume = Math.round(this.game.audioService.sfxVolume * 100);
+    this.currentMusicVolume = Math.round(this.game.audioService.musicVolume * 100);
+    this.currentSFXVolume = Math.round(this.game.audioService.sfxVolume * 100);
 
     const color = this.fromPause ? '#ffffff' : '#030303';
 
@@ -103,13 +132,13 @@ export class OptionsScene extends BaseScene {
     const minusMusicBtn = this.createButton(x - 60, y + 35, {
       key: UI.MISC_UI_MINUS_BTN,
       action: () => {
-        updateMusicVolume(currentMusicVolume - 10);
+        updateMusicVolume(this.currentMusicVolume - 10);
       },
     });
     this.buttons.push(minusMusicBtn);
 
-    const musicVolumeText = this.add
-      .text(x, y + 35, `${currentMusicVolume}%`, {
+    this.musicVolumeText = this.add
+      .text(x, y + 35, `${this.currentMusicVolume}%`, {
         fontFamily: 'Volkhov',
         fontSize: '16px',
         color: color,
@@ -121,17 +150,18 @@ export class OptionsScene extends BaseScene {
     const plusMusicBtn = this.createButton(x + 60, y + 35, {
       key: UI.MISC_UI_PLUS_BTN,
       action: () => {
-        updateMusicVolume(currentMusicVolume + 10);
+        updateMusicVolume(this.currentMusicVolume + 10);
       },
     });
     this.buttons.push(plusMusicBtn);
 
     const updateMusicVolume = (newPercent: number): void => {
-      currentMusicVolume = Phaser.Math.Clamp(newPercent, 0, 100);
-      musicVolumeText.setText(`${currentMusicVolume}%`);
+      this.currentMusicVolume = Phaser.Math.Clamp(newPercent, 0, 100);
+      this.musicVolumeText?.setText(`${this.currentMusicVolume}%`);
 
-      const volume = currentMusicVolume / 100;
+      const volume = this.currentMusicVolume / 100;
       this.game.audioService.music.setVolume(volume);
+      this.updateResetButtonState();
     };
 
     // SFX
@@ -148,13 +178,13 @@ export class OptionsScene extends BaseScene {
     const minusSfxBtn = this.createButton(x - 60, y + 125, {
       key: UI.MISC_UI_MINUS_BTN,
       action: () => {
-        updateSFXVolume(currentSFXVolume - 10);
+        updateSFXVolume(this.currentSFXVolume - 10);
       },
     });
     this.buttons.push(minusSfxBtn);
 
-    const sfxVolumeText = this.add
-      .text(x, y + 125, `${currentSFXVolume}%`, {
+    this.sfxVolumeText = this.add
+      .text(x, y + 125, `${this.currentSFXVolume}%`, {
         fontFamily: 'Volkhov',
         fontSize: '16px',
         color: color,
@@ -166,17 +196,18 @@ export class OptionsScene extends BaseScene {
     const plusSfxBtn = this.createButton(x + 60, y + 125, {
       key: UI.MISC_UI_PLUS_BTN,
       action: () => {
-        updateSFXVolume(currentSFXVolume + 10);
+        updateSFXVolume(this.currentSFXVolume + 10);
       },
     });
     this.buttons.push(plusSfxBtn);
 
     const updateSFXVolume = (newPercent: number): void => {
-      currentSFXVolume = Phaser.Math.Clamp(newPercent, 0, 100);
-      sfxVolumeText.setText(`${currentSFXVolume}%`);
+      this.currentSFXVolume = Phaser.Math.Clamp(newPercent, 0, 100);
+      this.sfxVolumeText?.setText(`${this.currentSFXVolume}%`);
 
-      const volume = currentSFXVolume / 100;
+      const volume = this.currentSFXVolume / 100;
       this.game.audioService.sfx.setVolume(volume);
+      this.updateResetButtonState();
     };
   }
 
@@ -194,16 +225,19 @@ export class OptionsScene extends BaseScene {
       .setOrigin(0.5);
 
     const isElectron = Boolean(window.electronAPI);
-    let currentFullscreen = isElectron ? SettingsService.data.fullscreen : this.scale.isFullscreen;
+    this.currentFullscreen = isElectron ? SettingsService.data.fullscreen : this.scale.isFullscreen;
 
-    const toggleBtn = this.createButton(x, y + 35, {
-      key: currentFullscreen ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN,
+    this.fullscreenToggleBtn = this.createButton(x, y + 35, {
+      key: this.currentFullscreen ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN,
       action: () => {
         if (window.electronAPI) {
-          currentFullscreen = !currentFullscreen;
-          window.electronAPI.setFullscreen(currentFullscreen);
-          SettingsService.patch({ fullscreen: currentFullscreen });
-          toggleBtn.setTexture(currentFullscreen ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN);
+          this.currentFullscreen = !this.currentFullscreen;
+          window.electronAPI.setFullscreen(this.currentFullscreen);
+          SettingsService.patch({ fullscreen: this.currentFullscreen });
+          this.fullscreenToggleBtn?.setTexture(
+            this.currentFullscreen ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN
+          );
+          this.updateResetButtonState();
         } else {
           if (this.scale.isFullscreen) {
             this.scale.stopFullscreen();
@@ -212,25 +246,35 @@ export class OptionsScene extends BaseScene {
             this.scale.startFullscreen();
             SettingsService.patch({ fullscreen: true });
           }
+          this.updateResetButtonState();
         }
       },
     });
-    this.buttons.push(toggleBtn);
+    this.buttons.push(this.fullscreenToggleBtn);
 
     if (window.electronAPI) {
       window.electronAPI.getFullscreen().then((realState) => {
-        currentFullscreen = realState;
-        if (toggleBtn.active) {
-          toggleBtn.setTexture(realState ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN);
+        this.currentFullscreen = realState;
+        if (this.fullscreenToggleBtn?.active) {
+          this.fullscreenToggleBtn.setTexture(realState ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN);
         }
       });
     } else {
       this.onEnterFullscreen = () => {
-        toggleBtn.setTexture(UI.MISC_ON_BTN);
+        this.fullscreenToggleBtn?.setTexture(UI.MISC_ON_BTN);
+        if (!this.isResetting) {
+          SettingsService.patch({ fullscreen: true });
+          this.updateResetButtonState();
+        }
       };
 
       this.onLeaveFullscreen = () => {
-        toggleBtn.setTexture(UI.MISC_OFF_BTN);
+        this.fullscreenToggleBtn?.setTexture(UI.MISC_OFF_BTN);
+        if (!this.isResetting) {
+          SettingsService.patch({ fullscreen: false });
+          this.updateResetButtonState();
+        }
+        this.isResetting = false;
       };
 
       this.scale.on('enterfullscreen', this.onEnterFullscreen);
@@ -238,6 +282,48 @@ export class OptionsScene extends BaseScene {
     }
   }
 
+  private resetToDefaults(): void {
+    if (!window.electronAPI && this.scale.isFullscreen) {
+      this.isResetting = true;
+    }
+
+    const defaults = SettingsService.getDefaults();
+
+    this.currentMusicVolume = Math.round(defaults.musicVolume * 100);
+    this.currentSFXVolume = Math.round(defaults.sfxVolume * 100);
+
+    this.game.audioService.music.setVolume(defaults.musicVolume);
+    this.game.audioService.sfx.setVolume(defaults.sfxVolume);
+    this.musicVolumeText?.setText(`${this.currentMusicVolume}%`);
+    this.sfxVolumeText?.setText(`${this.currentSFXVolume}%`);
+
+    this.currentFullscreen = defaults.fullscreen;
+    if (window.electronAPI) {
+      window.electronAPI.setFullscreen(defaults.fullscreen);
+    } else if (defaults.fullscreen && !this.scale.isFullscreen) {
+      this.scale.startFullscreen();
+    } else if (!defaults.fullscreen && this.scale.isFullscreen) {
+      this.scale.stopFullscreen();
+    }
+    this.fullscreenToggleBtn?.setTexture(defaults.fullscreen ? UI.MISC_ON_BTN : UI.MISC_OFF_BTN);
+
+    SettingsService.reset();
+
+    this.removeHoverEffect();
+    this.updateResetButtonState();
+  }
+
+  private updateResetButtonState(): void {
+    if (!this.resetSettingsBtn || !this.resetSettingsBtn.active) return;
+
+    if (!SettingsService.hasSavedSettings()) {
+      this.resetSettingsBtn.setTexture(UI.MISC_UI_RESET_SETTINGS_DIS_BTN);
+      this.resetSettingsBtn.disableInteractive();
+    } else {
+      this.resetSettingsBtn.setTexture(UI.MISC_UI_RESET_SETTINGS_BTN);
+      this.resetSettingsBtn.setInteractive();
+    }
+  }
   private closeOptions(): void {
     if (this.fromPause) {
       this.scene.wake('PauseScene');
@@ -247,17 +333,26 @@ export class OptionsScene extends BaseScene {
     }
     this.scene.stop();
   }
-
   protected override cleanup(): void {
     if (this.onEnterFullscreen) {
       this.scale.off('enterfullscreen', this.onEnterFullscreen);
       this.onEnterFullscreen = undefined;
     }
-
     if (this.onLeaveFullscreen) {
       this.scale.off('leavefullscreen', this.onLeaveFullscreen);
       this.onLeaveFullscreen = undefined;
     }
+
+    this.musicVolumeText?.destroy();
+    this.musicVolumeText = null;
+
+    this.sfxVolumeText?.destroy();
+    this.sfxVolumeText = null;
+
+    // The buttons are already destroyed in base scene
+    this.fullscreenToggleBtn = null;
+    this.resetSettingsBtn = null;
+    this.parentScene = null;
 
     super.cleanup();
   }

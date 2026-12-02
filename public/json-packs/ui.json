@@ -282,6 +282,16 @@
     },
     {
       "type": "image",
+      "key": "misc-ui-reset-settings-btn",
+      "url": "assets/ui/misc/misc-ui-reset-settings-btn.png"
+    },
+    {
+      "type": "image",
+      "key": "misc-ui-reset-settings-dis-btn",
+      "url": "assets/ui/misc/misc-ui-reset-settings-dis-btn.png"
+    },
+    {
+      "type": "image",
       "key": "misc-on-btn",
       "url": "assets/ui/misc/misc-on-btn.png"
     },

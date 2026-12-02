@@ -79,14 +79,16 @@ function createWindow() {
   });
 
   mainWindow.webContents.once('did-finish-load', async () => {
-    let shouldFullscreen = false;
+    let shouldFullscreen = true;
     try {
       const raw = await mainWindow.webContents.executeJavaScript(
         `localStorage.getItem('embercrest-rising-settings')`
       );
       if (raw) {
         const settings = JSON.parse(raw);
-        shouldFullscreen = Boolean(settings.fullscreen);
+        if (typeof settings.fullscreen === 'boolean') {
+          shouldFullscreen = settings.fullscreen;
+        }
       }
     } catch {
       // Just ignore it
