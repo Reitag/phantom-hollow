@@ -18,7 +18,7 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   backgroundColor: '#000000',
   title: 'Embercrest Rising',
-  version: '1.0.0-rc.2',
+  version: '1.0.0-rc.3',
   disableContextMenu: true,
   render: {
     antialias: true,

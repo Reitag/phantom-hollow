@@ -6,6 +6,44 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.0.0-rc.3] - 2026-12-02
+
+### Added
+
+- Splash scene featuring the "Split Screen Squad" logo, vignette background, and ember particles with click/key skip support.
+- 'THIRD_PARTY_LICENSES.txt' file containing full open-source license texts (MIT, SIL OFL 1.1) bundled into the desktop build.
+- User settings saved to 'localStorage' for music volume, SFX volume, and fullscreen preference.
+- Fullscreen toggle control in 'OptionsScene' supporting both browser Fullscreen API and native Electron window mode via IPC.
+- Exit confirmation dialog in 'PauseScene' when returning to the main menu to prevent accidental progress loss.
+- Centralized confirmation dialog controller in 'BaseScene' and 'UiSystem' to block background interactions and ensure clean listener disposal.
+- Custom uninstaller icon and Windows executable metadata (copyright and publisher info) to the NSIS desktop installer.
+- "Reset Settings" button with active and disabled states in 'OptionsScene' that clears saved preferences from 'localStorage' and restores platform defaults.
+- Safe 'localStorage' error handling via 'try/catch' fallbacks in 'SettingsService' for restricted browser environments (e.g., incognito mode or embedded iframes).
+
+### Changed
+
+- Credits scene layout with a two-column footer featuring "Split Screen Squad" branding alongside the Phaser engine credit and a subtle parchment backdrop for better text readability.
+- 'CREDITS.txt' structure and updated package metadata ('author' and 'contributors') to reflect the "Split Screen Squad" team.
+- Updated 'OptionsScene' layout by hiding the main game title and adjusting vertical spacing to accommodate display controls cleanly.
+- Disabled manual window resizing in the Electron desktop build to preserve the native 16:10 aspect ratio and added automatic fullscreen restoration on launch.
+- Updated 'Resume' in 'PauseScene' and 'Continue' in 'MainMenuScene' buttons with a gold highlight and normalized vertical menu spacing to distinguish primary actions from secondary options.
+- Unified warning dialogs across 'MainMenuScene', 'OptionsScene', 'InventoryPanel', 'Bonfire', and 'PlayerHandler' to use the shared confirmation dialog flow.
+- Restricted Electron build locales to 'en-US' to reduce desktop installer footprint.
+- Increased enemy spawn distance from 800 to 1100 and despawn distance from 900 to 1200.
+- Fullscreen now defaults to enabled on the Electron desktop build and disabled on the browser build.
+- Repositioned the "Delete Save Data" button to the right of the "Back" button with a darker crimson palette.
+- Updated 'OptionsScene' cleanup logic to explicitly destroy and nullify text and UI references on scene shutdown.
+
+### Fixed
+
+- An audio playback bug where buff sound effects triggered improperly when loading a saved game.
+- A spellcasting bug where background timers from movement-interrupted casts persisted and caused subsequent spells to fire instantly.
+- A navigation bug in 'OptionsScene' where closing options opened from the pause menu unintentionally woke and restarted 'MainMenuScene'.
+- State persistence issues in 'OptionsScene' initialization ('fromPause' and 'showDeleteBtn') and potential listener/dialog leaks on scene shutdown.
+- Fullscreen toggling and startup restoration in packaged Electron builds by bundling 'preload.cjs' and dynamically enabling window resizability on Windows.
+- Inventory slot keybind and item quantity text depth in 'Panel' and 'InventoryPanel'.
+
+
 ## [1.0.0-rc.2] - 2026-11-08
 
 ### Added
