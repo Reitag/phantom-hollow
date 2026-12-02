@@ -1,5 +1,10 @@
-appId: com.mygame.embercrestrising
+appId: com.splitscreensquad.embercrestrising
 productName: Embercrest Rising
+
+copyright: "Copyright © 2026 Split Screen Squad"
+
+electronLanguages:
+  - en-US
 
 directories:
   output: build-electron
@@ -8,18 +13,22 @@ directories:
 files:
   - "build/**/*"
   - "main.js"
+  - "preload.cjs"
   - "package.json"
   - "favicon.png"
 
 extraFiles:
   - from: "CREDITS.txt"
     to: "CREDITS.txt"
+  - from: "THIRD_PARTY_LICENSES.txt"
+    to: "THIRD_PARTY_LICENSES.txt"
 
 win:
   target:
     - target: nsis
   icon: resources/icon.ico
   executableName: "Embercrest Rising"
+  publisherName: "Split Screen Squad"
   cscLink: null
   verifyUpdateCodeSignature: false
 
@@ -30,3 +39,4 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: false
   shortcutName: "Embercrest Rising"
+  uninstallerIcon: resources/uninstallerIcon.ico

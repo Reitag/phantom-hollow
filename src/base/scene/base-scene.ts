@@ -1,3 +1,4 @@
+import { Dialog } from '@/components/ui/dialog/dialog';
 import { AUDIO, BACKGROUNDS, MISC, UI } from '@/constants/asset-keys';
 import { BUTTON_HOVERS } from '@/constants/button-hovers';
 import { Z_POSITION } from '@/constants/z-position';
@@ -8,6 +9,7 @@ export abstract class BaseScene extends Phaser.Scene {
   protected gameTitle: Phaser.GameObjects.Image | null = null;
   protected backgroundArt: Phaser.GameObjects.Image | null = null;
   protected gameVersion: Phaser.GameObjects.Text | null = null;
+  protected activeDialog: Dialog | null = null;
 
   constructor(key: string) {
     super(key);
@@ -29,7 +31,13 @@ export abstract class BaseScene extends Phaser.Scene {
   public create(...args: any[]): void {
     const { key } = this.scene;
 
-    const hideTitle = ['LevelOneScene', 'IntroScene', 'CreditsScene', 'EndScoreScene'];
+    const hideTitle = [
+      'LevelOneScene',
+      'IntroScene',
+      'OptionsScene',
+      'CreditsScene',
+      'EndScoreScene',
+    ];
     const hideArt = ['LevelOneScene', 'IntroScene', 'UiScene', 'PauseScene'];
     const hideVersion = ['LevelOneScene', 'IntroScene', 'UiScene', 'PauseScene', 'EndScoreScene'];
 
@@ -150,6 +158,63 @@ export abstract class BaseScene extends Phaser.Scene {
     }
   }
 
+  protected openConfirmDialog(text: string, onConfirm: () => void, onCancel?: () => void): void {
+    if (this.activeDialog) return;
+
+    this.removeHoverEffect();
+    this.buttons.forEach((button) => button.disableInteractive());
+
+    const dialog = new Dialog(this);
+    this.activeDialog = dialog;
+    dialog.setWarningDialog(text);
+
+    const cleanupListeners = () => {
+      dialog.off('confirm', handleConfirm);
+      dialog.off('cancel', handleCancel);
+      this.activeDialog = null;
+    };
+
+    const handleConfirm = () => {
+      cleanupListeners();
+      this.buttons.forEach((button) => button.setInteractive());
+      onConfirm();
+    };
+
+    const handleCancel = () => {
+      cleanupListeners();
+      this.buttons.forEach((button) => button.setInteractive());
+      onCancel?.();
+    };
+
+    dialog.on('confirm', handleConfirm);
+    dialog.on('cancel', handleCancel);
+  }
+
+  protected createSoftParchmentGlow(x: number, y: number, w: number, h: number): void {
+    const key = 'soft_glow';
+    if (!this.textures.exists(key)) {
+      const canvas = this.textures.createCanvas(key, w, h);
+      if (canvas) {
+        const ctx = canvas.getContext();
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(1, h / w);
+
+        const radius = w / 2;
+        const grad = ctx.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius);
+        grad.addColorStop(0, 'rgba(212, 193, 156, 0.58)');
+        grad.addColorStop(0.65, 'rgba(212, 193, 156, 0.32)');
+        grad.addColorStop(1, 'rgba(212, 193, 156, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(-radius, -radius, w, w);
+        ctx.restore();
+        canvas.refresh();
+      }
+    }
+    this.add.image(x, y, key);
+  }
+
   protected cleanup(): void {
     this.buttons.forEach((button) => {
       this.removeButtonListeners(button);
@@ -157,11 +222,19 @@ export abstract class BaseScene extends Phaser.Scene {
     });
     this.buttons = [];
 
+    if (this.textures.exists('soft_glow')) {
+      this.textures.remove('soft_glow');
+    }
+
     this.gameTitle?.destroy();
     this.gameTitle = null;
     this.backgroundArt?.destroy();
     this.backgroundArt = null;
     this.gameVersion?.destroy();
     this.gameVersion = null;
+    this.activeDialog?.destroy();
+    this.activeDialog = null;
+
+    this.removeHoverEffect();
   }
 }
