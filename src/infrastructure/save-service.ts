@@ -25,7 +25,6 @@ const DEFAULT_SAVE: SaveGame = {
 export class SaveService {
   private static timer: ReturnType<typeof setInterval>;
 
-  //private static SAVE_KEY = 'phantom-hollow-save-data';
   private static OLD_SAVE_KEY = 'phantom-hollow-save-data';
   private static SAVE_KEY = 'embercrest-rising-save-data';
   private static isDirty = false;
@@ -37,6 +36,7 @@ export class SaveService {
   }
 
   static start(): void {
+    clearInterval(this.timer);
     this.timer = setInterval(() => {
       if (this.isDirty) {
         this.commit();
@@ -46,48 +46,54 @@ export class SaveService {
   }
 
   static load(): SaveGame {
-    //const data = localStorage.getItem(this.SAVE_KEY);
-    let data = localStorage.getItem(this.SAVE_KEY);
+    try {
+      let data = localStorage.getItem(this.SAVE_KEY);
 
-    // Check old key
-    if (!data) {
-      const oldData = localStorage.getItem(this.OLD_SAVE_KEY);
+      // Check old key
+      if (!data) {
+        const oldData = localStorage.getItem(this.OLD_SAVE_KEY);
 
-      if (oldData) {
-        data = oldData;
-
-        localStorage.setItem(this.SAVE_KEY, oldData);
-
-        localStorage.removeItem(this.OLD_SAVE_KEY);
+        if (oldData) {
+          data = oldData;
+          localStorage.setItem(this.SAVE_KEY, oldData);
+          localStorage.removeItem(this.OLD_SAVE_KEY);
+        }
+        // --- end of checking old key
       }
-    }
-    // --- end of checking old key
 
-    if (!data) {
+      if (!data) {
+        this.currentSave = structuredClone(DEFAULT_SAVE);
+        return this.currentSave;
+      }
+
+      const parsed = JSON.parse(data);
+
+      this.currentSave = {
+        ...structuredClone(DEFAULT_SAVE),
+        ...parsed,
+        score: {
+          ...DEFAULT_SAVE.score,
+          ...parsed?.score,
+        },
+        worldState: {
+          ...DEFAULT_SAVE.worldState,
+          ...parsed?.worldState,
+        },
+      };
+    } catch {
+      console.warn('Failed to load save data from localStorage');
       this.currentSave = structuredClone(DEFAULT_SAVE);
-      return this.currentSave;
     }
-
-    const parsed = JSON.parse(data);
-
-    this.currentSave = {
-      ...DEFAULT_SAVE,
-      ...parsed,
-      score: {
-        ...DEFAULT_SAVE.score,
-        ...parsed.score,
-      },
-      worldState: {
-        ...DEFAULT_SAVE.worldState,
-        ...parsed.worldState,
-      },
-    };
 
     return this.currentSave;
   }
 
   static commit(): void {
-    localStorage.setItem(this.SAVE_KEY, JSON.stringify(this.currentSave));
+    try {
+      localStorage.setItem(this.SAVE_KEY, JSON.stringify(this.currentSave));
+    } catch {
+      console.warn('Failed to save data to localStorage');
+    }
   }
 
   static patch(data: Partial<SaveGame>): void {
@@ -101,19 +107,6 @@ export class SaveService {
     }
   }
 
-  /*static patch(data: Partial<SaveGame>): void {
-    this.currentSave = {
-      ...this.currentSave,
-      ...data,
-      worldState: {
-        ...this.currentSave.worldState,
-        ...data.worldState,
-      },
-    };
-
-    this.isDirty = true;
-  }*/
-
   static setQuestState(questId: string, state: QuestState) {
     const quests = this.currentSave.quests ?? {};
     quests[questId] = state;
@@ -125,24 +118,30 @@ export class SaveService {
     return this.currentSave.quests?.[questId] ?? 'pending';
   }
 
-  /*static hasSave(): boolean {
-    return localStorage.getItem(this.SAVE_KEY) !== null;
-  }*/
   static hasSave(): boolean {
-    return (
-      localStorage.getItem(this.SAVE_KEY) !== null ||
-      localStorage.getItem(this.OLD_SAVE_KEY) !== null
-    );
+    try {
+      return (
+        localStorage.getItem(this.SAVE_KEY) !== null ||
+        localStorage.getItem(this.OLD_SAVE_KEY) !== null
+      );
+    } catch {
+      return false;
+    }
   }
 
   static clear(isTotalRemove = false): void {
     if (isTotalRemove) {
-      localStorage.removeItem(this.SAVE_KEY);
-      // Old key
-      localStorage.removeItem(this.OLD_SAVE_KEY);
+      try {
+        localStorage.removeItem(this.SAVE_KEY);
+        // Old key
+        localStorage.removeItem(this.OLD_SAVE_KEY);
+      } catch {
+        console.warn('Failed to remove save data from localStorage');
+      }
     }
 
     this.currentSave = structuredClone(DEFAULT_SAVE);
+    this.isDirty = false;
     clearInterval(this.timer);
   }
 }

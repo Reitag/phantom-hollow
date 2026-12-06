@@ -7,6 +7,16 @@ export function isArcadePhysicsBody(
   return body instanceof Phaser.Physics.Arcade.Body;
 }
 
+export function isSoundAlive(
+  sound: Phaser.Sound.BaseSound | null | undefined
+): sound is Phaser.Sound.WebAudioSound {
+  if (!sound || sound.pendingRemove) {
+    return false;
+  }
+
+  return Boolean((sound as unknown as { currentConfig?: unknown }).currentConfig);
+}
+
 export function isAnimationKeyExist(...keys: (string | undefined)[]): boolean {
   return keys.every((key) => typeof key === 'string' && key.length > 0);
 }

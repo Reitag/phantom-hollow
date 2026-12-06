@@ -1,4 +1,5 @@
 import { MUSIC } from '@/constants/asset-keys';
+import { isSoundAlive } from '@/utils/helpers';
 
 export class AudioSystem {
   private currentAmbient: Phaser.Sound.BaseSound | null = null;
@@ -22,10 +23,7 @@ export class AudioSystem {
 
     if (volume === 0) {
       this.currentAmbient = null;
-      if (previousAmbient) {
-        previousAmbient.stop();
-        previousAmbient.destroy();
-      }
+      this.destroySoundSafely(previousAmbient);
       return;
     }
 
@@ -37,29 +35,39 @@ export class AudioSystem {
 
     const activateNextAmbient = () => {
       if (volume === 0 || this.currentKey !== key) {
-        nextAmbient.stop();
-        nextAmbient.destroy();
+        this.destroySoundSafely(nextAmbient);
         if (this.currentKey === key) this.currentAmbient = null;
         return;
       }
 
+      if (!isSoundAlive(nextAmbient)) return;
       nextAmbient.play();
 
       this.scene.tweens.add({
         targets: nextAmbient,
         volume: volume,
         duration: duration,
+        onUpdate: (tween) => {
+          if (!isSoundAlive(nextAmbient)) {
+            tween.remove();
+          }
+        },
       });
     };
 
     if (previousAmbient) {
+      this.scene.tweens.killTweensOf(previousAmbient);
       this.scene.tweens.add({
         targets: previousAmbient,
         volume: 0,
         duration: duration,
+        onUpdate: (tween) => {
+          if (!isSoundAlive(previousAmbient)) {
+            tween.remove();
+          }
+        },
         onComplete: () => {
-          previousAmbient.stop();
-          previousAmbient.destroy();
+          this.destroySoundSafely(previousAmbient);
           activateNextAmbient();
         },
       });
@@ -74,37 +82,37 @@ export class AudioSystem {
       return;
     }
 
+    const ambientToStop = this.currentAmbient;
+    this.currentAmbient = null;
     this.currentKey = null;
 
     if (fade) {
+      this.scene.tweens.killTweensOf(ambientToStop);
       this.scene.tweens.add({
-        targets: this.currentAmbient,
+        targets: ambientToStop,
         volume: 0,
         duration: 1000,
+        onUpdate: (tween) => {
+          if (!isSoundAlive(ambientToStop)) {
+            tween.remove();
+          }
+        },
         onComplete: () => {
-          this.currentAmbient?.stop();
-          this.currentAmbient?.destroy();
-          this.currentAmbient = null;
+          this.destroySoundSafely(ambientToStop);
         },
       });
     } else {
-      this.currentAmbient.stop();
-      this.currentAmbient?.destroy();
-      this.currentAmbient = null;
+      this.destroySoundSafely(ambientToStop);
     }
   }
 
-  /*public playBackgroundMusic(key: string, config?: Phaser.Types.Sound.SoundConfig): void {
-    this.scene.game.audioService.music.play(key, config);
-  }*/
   public playBackgroundMusic(
     key: string,
     config?: Phaser.Types.Sound.SoundConfig
   ): Phaser.Sound.BaseSound | undefined {
     this.scene.sound.getAllPlaying().forEach((sound) => {
       if (sound.isMusic) {
-        sound.stop();
-        sound.destroy();
+        this.destroySoundSafely(sound);
       }
     });
 
@@ -116,9 +124,7 @@ export class AudioSystem {
     key: string,
     config?: Phaser.Types.Sound.SoundConfig
   ): Phaser.Sound.BaseSound {
-    const sound = this.scene.game.audioService.sfx.play(key, config);
-
-    return sound;
+    return this.scene.game.audioService.sfx.play(key, config);
   }
 
   public playImportantSFX(key: string, durationMs: number = 3000): void {
@@ -136,14 +142,8 @@ export class AudioSystem {
       }
     }
 
-    const isSoundAlive = (
-      sound: Phaser.Sound.BaseSound | null
-    ): sound is Phaser.Sound.BaseSound => {
-      return !!(sound && sound.isPlaying);
-    };
-
     // --- music handle ---
-    if (activeTrack) {
+    if (activeTrack && isSoundAlive(activeTrack)) {
       const musicTrack = activeTrack;
 
       if (this.musicTween) {
@@ -177,7 +177,7 @@ export class AudioSystem {
     }
 
     // --- ambient handle ---
-    if (this.currentAmbient) {
+    if (this.currentAmbient && isSoundAlive(this.currentAmbient)) {
       const ambientTrack = this.currentAmbient;
 
       if (this.ambientTween) {
@@ -217,11 +217,20 @@ export class AudioSystem {
     this.play(key);
   }
 
-  public stopAllByKey(key: string) {
+  public stopAllByKey(key: string): void {
     this.scene.sound.stopByKey(key);
   }
 
-  public setMute(value: boolean) {
+  public setMute(value: boolean): void {
     this.scene.sound.mute = value;
+  }
+
+  private destroySoundSafely(sound: Phaser.Sound.BaseSound | null): void {
+    if (!sound) return;
+    this.scene.tweens.killTweensOf(sound);
+    if (isSoundAlive(sound)) {
+      sound.stop();
+      sound.destroy();
+    }
   }
 }

@@ -96,21 +96,6 @@ export class PlayerHandler {
       this.setPenaltyToPlayer();
 
       const ui = ServiceLocator.resolve(ServiceKeys.ui);
-      /*const dialog = ui.addWarningDialog('Do you want to return to your resurrection point?');
-
-      dialog.once('confirm', () => {
-        this.respawnAfterResurrect();
-      });
-
-      dialog.once('cancel', () => {
-        this.scene.cameras.main.fadeOut(500);
-
-        this.scene.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.scene.stop('UiScene');
-          this.scene.scene.stop('LevelOneScene');
-          this.scene.scene.start('MainMenuScene');
-        });
-      });*/
       ui.openConfirmDialog(
         'Do you want to return to your resurrection point?',
         () => {

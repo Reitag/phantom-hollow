@@ -150,6 +150,7 @@ export class EnemySpawn {
           Phaser.Animations.Events.ANIMATION_COMPLETE,
           (anim: Phaser.Animations.Animation) => {
             respawn.destroy();
+            if (!this.scene || !this.scene.sys.isActive()) return;
             spawnFn(pos);
           }
         );

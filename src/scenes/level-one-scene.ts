@@ -46,6 +46,7 @@ import { SpellCooldowns } from '@/components/modules/spell-cooldowns';
 import { Character } from '@/base/objects/character';
 import { Spell } from '@/base/objects/spell';
 import { Position, SaveGame } from '@/utils/types';
+import { isSoundAlive } from '@/utils/helpers';
 import { UiScene } from './ui-scene';
 // @ts-expect-error JS import
 import { DebugScreen } from '../../tools/debug-screen.js';
@@ -903,6 +904,9 @@ export class LevelOneScene extends BaseScene {
         | Phaser.Sound.NoAudioSound
         | Phaser.Sound.HTML5AudioSound
         | Phaser.Sound.WebAudioSound;
+      // Check that audio didnt destroy
+      if (!isSoundAlive(sound)) return;
+
       if (audio.isMusic) {
         audio.volume = musicVolume;
         audio.setVolume(musicVolume);
