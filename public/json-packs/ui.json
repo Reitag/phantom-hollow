@@ -292,6 +292,11 @@
     },
     {
       "type": "image",
+      "key": "misc-ui-play-btn",
+      "url": "assets/ui/misc/misc-ui-play-btn.png"
+    },
+    {
+      "type": "image",
       "key": "misc-on-btn",
       "url": "assets/ui/misc/misc-on-btn.png"
     },

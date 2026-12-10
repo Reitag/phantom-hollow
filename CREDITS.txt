@@ -123,6 +123,9 @@ UI, ICONS & ITEMS
 * "Pixel Keyboard UI Buttons" by greedy_toad
   Source: https://greedy-toad.itch.io/pixel-keyboard-ui-buttons
 
+* "Windows 95 Calming Icon Pack" by Aconfuseddragon
+  Source: https://aconfuseddragon.itch.io/windows-95-calming
+
 
 AUDIO & SOUND EFFECTS
 ------------------------------------------------------------------------

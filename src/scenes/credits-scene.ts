@@ -58,7 +58,7 @@ export class CreditsScene extends BaseScene {
       `THIRD-PARTY ASSETS\n` +
       `Momonga • LuizMelo • Pixfinity • cptfoorman • Anokolisa • Foozle • GandalfHardcore • Ansimuz\n` +
       `Wenrexa • Pixel Explosive • Craftpix • La Red Games • Dusk Games • Pimen • Jz Pixels • Frostwindz\n` +
-      `greedy_toad • bluecarrot16 & LPC (b_o, Sharm, J. Charlot, Yar, Jetrel, Zabin, Hyptosis,\n` +
+      `greedy_toad • Aconfuseddragon • bluecarrot16 & LPC (b_o, Sharm, J. Charlot, Yar, Jetrel, Zabin, Hyptosis,\n` +
       `Surt, KnoblePersona) • Ivan Petrov & Cyreal • freesound_community • Dragon Studio • Yodguard • Liecio\n` +
       `SoundReality • TomMusic • Daniel SoundsGood • Last Day Dreaming • floraphonic • Tithuh`;
 

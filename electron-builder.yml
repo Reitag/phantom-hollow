@@ -28,7 +28,6 @@ win:
     - target: nsis
   icon: resources/icon.ico
   executableName: "Embercrest Rising"
-  publisherName: "Split Screen Squad"
   cscLink: null
   verifyUpdateCodeSignature: false
 
