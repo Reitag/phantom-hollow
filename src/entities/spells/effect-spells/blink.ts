@@ -9,6 +9,7 @@ import { playAnimation } from '@/utils/helpers';
 
 export class Blink extends Spell {
   private collisions: CollisionService;
+  private blinkTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor({ scene, position, keyName, frame, caster, direction }: SpellConfig) {
     super({ scene, position, keyName, frame, caster, direction });
@@ -27,6 +28,8 @@ export class Blink extends Spell {
   }
 
   public cast(): void {
+    this.clearBlinkTimer();
+
     if (this.direction) {
       const animKey = this.resolveAnimation(SPELL_ANIMATION_KEYS.MAIN);
       playAnimation(this, animKey);
@@ -41,14 +44,28 @@ export class Blink extends Spell {
         rate: 0.47,
       });
 
-      this.scene.time.delayedCall(BLINK_STATS.DELAY, () => {
+      this.blinkTimer = this.scene.time.delayedCall(BLINK_STATS.DELAY, () => {
+        this.blinkTimer = null;
+
         this.teleportTo(BLINK_STATS.DISTANCE, this.direction as number);
         this.caster.enableBody(undefined, undefined, undefined, undefined, true);
       });
     }
   }
 
+  public clearBlinkTimer(): void {
+    if (this.blinkTimer) {
+      this.blinkTimer.remove(false);
+      this.blinkTimer = null;
+    }
+  }
+
   public applyEffect(target: Character): void {}
+
+  public override destroy(fromScene?: boolean): void {
+    this.clearBlinkTimer();
+    super.destroy(fromScene);
+  }
 
   private teleportTo(distance: number, direction: number): void {
     const step = 5;
@@ -56,7 +73,8 @@ export class Blink extends Spell {
     let targetX = this.caster.x + distance * direction;
     let backoff = 0;
 
-    while (targetX !== this.caster.x) {
+    //while (targetX !== this.caster.x) {
+    while (backoff < distance) {
       if (this.collisions.isCollidingWithTile(targetX, this.caster.y)) {
         backoff += step;
         targetX = this.caster.x + (distance - backoff) * direction;

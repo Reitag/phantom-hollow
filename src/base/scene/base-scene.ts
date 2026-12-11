@@ -226,6 +226,8 @@ export abstract class BaseScene extends Phaser.Scene {
       this.textures.remove('soft_glow');
     }
 
+    this.time.removeAllEvents();
+
     this.gameTitle?.destroy();
     this.gameTitle = null;
     this.backgroundArt?.destroy();

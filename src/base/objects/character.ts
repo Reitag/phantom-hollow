@@ -38,6 +38,8 @@ export class Character extends ArcadeSprite {
   protected ui: UiSystem;
   protected stats: Stats;
 
+  private lastTrapHitTime = 0;
+
   constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
     super({ scene, position, keyName, frame });
 
@@ -171,8 +173,10 @@ export class Character extends ArcadeSprite {
     this.setTint(0x8844cc);
     this.setAlpha(0.8);
     this.scene.time.delayedCall(150, () => {
-      this.clearTint();
-      this.setAlpha(1);
+      if (this.active) {
+        this.clearTint();
+        this.setAlpha(1);
+      }
     });
 
     this.onDamaged?.();
@@ -182,6 +186,23 @@ export class Character extends ArcadeSprite {
     }
   }
 
+  public takeTrapDamage(
+    amount: number,
+    cooldownMs: number,
+    attacker?: Character | 'spear' | 'dread-aura'
+  ): boolean {
+    if (this.isDead) return false;
+
+    const now = this.scene.time.now;
+    if (now - this.lastTrapHitTime < cooldownMs) {
+      return false;
+    }
+
+    this.lastTrapHitTime = now;
+    this.takeDamage(amount, attacker);
+    return true;
+  }
+
   protected onDeathStart?(): void {}
   protected onAliveStart?(): void {}
   protected onDamaged?(): void {}
@@ -189,7 +210,7 @@ export class Character extends ArcadeSprite {
   private playHitEffect(): void {
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(100, () => {
-      this.clearTint();
+      if (this.active) this.clearTint();
     });
   }
 

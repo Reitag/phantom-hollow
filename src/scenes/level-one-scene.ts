@@ -96,7 +96,6 @@ export class LevelOneScene extends BaseScene {
   private map!: Tilemap;
   private npc!: NPCSpawn;
   private questMark!: QuestMark;
-  private canPlayerGetDamage = true;
   private isLevelFinished = false;
   private isLevelInitialized = false;
 
@@ -596,29 +595,24 @@ export class LevelOneScene extends BaseScene {
   }
 
   private handleSpikeHit(): void {
-    if (!this.canPlayerGetDamage) return;
+    /*if (!this.canPlayerGetDamage) return;
 
     this.player.takeDamage(SPIKE_HIT);
     this.canPlayerGetDamage = false;
 
     this.time.delayedCall(500, () => {
       this.canPlayerGetDamage = true;
-    });
+    });*/
+    this.player.takeTrapDamage(SPIKE_HIT, 500);
   }
 
   private handleSpearHit(target: Phaser.GameObjects.GameObject, tile: Phaser.Tilemaps.Tile): void {
     if (!tile) return;
 
     if (target instanceof Character) {
-      if (tile.properties.collides && !target.getDead() && this.canPlayerGetDamage) {
-        target.takeDamage(SPEAR_HIT, 'spear');
+      if (tile.properties.collides && !target.getDead()) {
         ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SPEAR_IMPACT);
-
-        this.canPlayerGetDamage = false;
-
-        this.time.delayedCall(3000, () => {
-          this.canPlayerGetDamage = true;
-        });
+        target.takeTrapDamage(SPEAR_HIT, 3000, 'spear');
       }
     }
   }
@@ -932,6 +926,10 @@ export class LevelOneScene extends BaseScene {
       this.debugScreen = null;
     }
     // Debug
+
+    // Clear polygon's arrays
+    this.ambientZones = [];
+    this.musicZones = [];
 
     this.time.removeAllEvents();
     this.isLevelInitialized = false;

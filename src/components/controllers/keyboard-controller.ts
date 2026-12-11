@@ -46,7 +46,32 @@ export class KeyboardController extends InputController {
     return this.keyBindins;
   }
 
+  public override disable(): void {
+    super.disable();
+    this.resetKeys();
+  }
+
+  public override enable(): void {
+    super.enable();
+    this.resetKeys();
+  }
+
+  private resetKeys(): void {
+    this.leftKey.reset();
+    this.rightKey.reset();
+    this.downKey.reset();
+    this.jumpKey.reset();
+    this.jumpKeyAdvanced.reset();
+    this.actionKey.reset();
+    this.utilityKey.reset();
+
+    this.slotKeys.forEach((group) => {
+      group.forEach((key) => key.reset());
+    });
+  }
+
   public override update(): void {
+    this.reset();
     if (this.disabled) return;
 
     // Movement

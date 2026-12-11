@@ -23,6 +23,7 @@ import { QUEST_IDS } from '@/constants/quest-ids';
 import { fireRelic, frostRelic } from '@/game/items/relics';
 import { PLAYER_STATS } from '@/constants/object-stats';
 import { SpellPower } from '@/components/stats/damage';
+import { isArcadePhysicsBody } from '@/utils/helpers';
 
 export class Player extends Character {
   public scene: Phaser.Scene;
@@ -156,6 +157,10 @@ export class Player extends Character {
   }
 
   protected override onAliveStart(): void {
+    if ((isArcadePhysicsBody(this.body) && !this.body.enable) || !this.visible) {
+      this.enableBody(true, this.x, this.y, true, true);
+    }
+
     this.controls.enable();
     const max = this.stats.health?.max;
     if (!max) throw new Error("Uknown character's max health");

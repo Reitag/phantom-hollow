@@ -86,6 +86,15 @@ export class DreadAura extends Spell {
   }
 
   public destroy(fromScene?: boolean): void {
+    this.tween?.stop();
+
+    if (fromScene || !this.scene?.sys?.isActive()) {
+      this.aura?.destroy(fromScene);
+      this.tween?.destroy();
+      super.destroy(fromScene);
+      return;
+    }
+
     this.ui.removeModifierIcon(UI.DREAD_AURA_DEBUFF);
 
     this.scene.tweens.add({
@@ -95,8 +104,10 @@ export class DreadAura extends Spell {
       duration: 800,
       ease: 'Sine.easeOut',
       onComplete: () => {
-        this.aura.destroy();
-        this.tween.destroy();
+        if (this.aura?.active) {
+          this.aura.destroy();
+        }
+        this.tween?.destroy();
         super.destroy(fromScene);
       },
     });

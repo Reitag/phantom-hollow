@@ -30,6 +30,7 @@ export class SaveService {
   private static isDirty = false;
 
   private static currentSave: SaveGame = structuredClone(DEFAULT_SAVE);
+  private static beforeUnloadHandler: (() => void) | null = null;
 
   static get data(): SaveGame {
     return this.currentSave;
@@ -37,6 +38,17 @@ export class SaveService {
 
   static start(): void {
     clearInterval(this.timer);
+
+    if (!this.beforeUnloadHandler) {
+      this.beforeUnloadHandler = () => {
+        if (this.isDirty) {
+          this.commit();
+          this.isDirty = false;
+        }
+      };
+      window.addEventListener('beforeunload', this.beforeUnloadHandler);
+    }
+
     this.timer = setInterval(() => {
       if (this.isDirty) {
         this.commit();
@@ -138,6 +150,11 @@ export class SaveService {
       } catch {
         console.warn('Failed to remove save data from localStorage');
       }
+    }
+
+    if (this.beforeUnloadHandler) {
+      window.removeEventListener('beforeunload', this.beforeUnloadHandler);
+      this.beforeUnloadHandler = null;
     }
 
     this.currentSave = structuredClone(DEFAULT_SAVE);
