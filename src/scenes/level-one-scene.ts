@@ -595,14 +595,6 @@ export class LevelOneScene extends BaseScene {
   }
 
   private handleSpikeHit(): void {
-    /*if (!this.canPlayerGetDamage) return;
-
-    this.player.takeDamage(SPIKE_HIT);
-    this.canPlayerGetDamage = false;
-
-    this.time.delayedCall(500, () => {
-      this.canPlayerGetDamage = true;
-    });*/
     this.player.takeTrapDamage(SPIKE_HIT, 500);
   }
 
@@ -611,8 +603,11 @@ export class LevelOneScene extends BaseScene {
 
     if (target instanceof Character) {
       if (tile.properties.collides && !target.getDead()) {
-        ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SPEAR_IMPACT);
-        target.takeTrapDamage(SPEAR_HIT, 3000, 'spear');
+        const isDamaged = target.takeTrapDamage(SPEAR_HIT, 3000, 'spear');
+
+        if (isDamaged) {
+          ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SPEAR_IMPACT);
+        }
       }
     }
   }

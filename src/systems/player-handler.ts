@@ -46,6 +46,7 @@ export class PlayerHandler {
         aggro: false,
       },
       facingRight: true,
+      isBoss: false,
     }).setDepth(Z_POSITION.PLAYER);
 
     /*if (save && save.health) {

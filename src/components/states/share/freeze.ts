@@ -6,6 +6,7 @@ import { AUDIO, VFX } from '@/constants/asset-keys';
 import { ServiceKeys, ServiceLocator } from '@/infrastructure/service-locator';
 
 export class Freeze extends CharacterState {
+  private freezeTimer: Phaser.Time.TimerEvent | null = null;
   private characterKey: string;
   private freezeEffect?: Phaser.GameObjects.Sprite;
   private freezeDuration = 5000;
@@ -34,8 +35,14 @@ export class Freeze extends CharacterState {
 
     this.character.stop();
 
-    this.character.scene.time.delayedCall(this.freezeDuration, () => {
-      if (!this.character.getDead()) {
+    this.freezeTimer?.remove();
+    this.freezeTimer = this.character.scene.time.delayedCall(this.freezeDuration, () => {
+      this.freezeTimer = null;
+      //if (!this.character.getDead()) {
+      if (
+        !this.character.getDead() &&
+        this.character.getStateMachine().currentStateName === SHARED_STATES.FREEZE
+      ) {
         this.character.getStateMachine().changeState(SHARED_STATES.IDLE);
       }
     });
@@ -44,6 +51,8 @@ export class Freeze extends CharacterState {
   public onUpdate(): void {}
 
   public onExit(): void {
+    this.freezeTimer?.remove();
+    this.freezeTimer = null;
     this.characterSpeed?.setMovementLock(false);
     this.character.clearTint();
     this.character.setAlpha(1);

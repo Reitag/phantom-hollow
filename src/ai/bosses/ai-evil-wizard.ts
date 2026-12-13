@@ -100,6 +100,10 @@ export class AiEvilWizard extends Boss {
     const fsm = this.boss.getStateMachine();
     const currentState = fsm.currentStateName;
 
+    if (!this.boss.getDead() && !this.boss.body?.enable) {
+      this.boss.enableBody(undefined, undefined, undefined, undefined, true);
+    }
+
     if (this.dreadAura) {
       this.dreadAura.destroy();
       this.dreadAura = null;
@@ -196,6 +200,7 @@ export class AiEvilWizard extends Boss {
         casting: false,
         aggro: false,
       },
+      isBoss: false,
     }).setDepth(Z_POSITION.ENEMY);
 
     this.aiMutatedBat.addEnemy(bat);

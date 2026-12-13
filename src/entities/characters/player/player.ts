@@ -39,8 +39,8 @@ export class Player extends Character {
     [QUEST_IDS.CRYSTAL]: false,
   };
 
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.scene = scene;
     this.spellSystem = ServiceLocator.resolve(ServiceKeys.spellSystem);

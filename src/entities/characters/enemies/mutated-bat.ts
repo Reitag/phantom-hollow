@@ -6,8 +6,8 @@ import { Character, CharacterConfig } from '@/base/objects/character';
 export class MutatedBat extends Character {
   public explodeCallback?: (self: Character) => void;
 
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.animations = {
       [CHARACTER_ANIMATION_KEYS.IDLE]: ENEMIES_ANIMATION.MUTADED_BAT.IDLE,

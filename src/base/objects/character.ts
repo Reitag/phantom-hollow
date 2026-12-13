@@ -27,6 +27,7 @@ export interface CharacterConfig extends SpriteConfig {
     casting: boolean;
     aggro: boolean;
   };
+  isBoss: boolean;
 }
 
 export class Character extends ArcadeSprite {
@@ -37,10 +38,11 @@ export class Character extends ArcadeSprite {
   protected modifier: ModifierSystem;
   protected ui: UiSystem;
   protected stats: Stats;
+  protected isBoss: boolean;
 
   private lastTrapHitTime = 0;
 
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
     super({ scene, position, keyName, frame });
 
     this.facingRight = facingRight;
@@ -60,6 +62,7 @@ export class Character extends ArcadeSprite {
       casting: stats.casting !== false ? new Casting() : null,
       aggro: stats.aggro !== false ? new Aggro() : null,
     };
+    this.isBoss = isBoss;
 
     if (!this.facingRight) {
       this.setFlipX(true);
@@ -86,6 +89,10 @@ export class Character extends ArcadeSprite {
 
   public getPosition(): Position {
     return { x: this.x, y: this.y };
+  }
+
+  public getIsBoss(): boolean {
+    return this.isBoss;
   }
 
   public getDead(): boolean {

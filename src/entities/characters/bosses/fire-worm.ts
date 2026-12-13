@@ -7,8 +7,8 @@ import { Death } from '@/components/states/share/death';
 import { CHARACTERS } from '@/constants/asset-keys';
 
 export class FireWorm extends Character {
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.animations = {
       [CHARACTER_ANIMATION_KEYS.IDLE]: BOSSES_ANIMATION.FIRE_WORM.IDLE,

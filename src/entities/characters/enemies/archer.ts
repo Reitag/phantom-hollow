@@ -7,8 +7,8 @@ import { CHARACTERS } from '@/constants/asset-keys';
 import { Idle } from '@/components/states/share/idle';
 
 export class Archer extends Character {
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.animations = {
       [CHARACTER_ANIMATION_KEYS.IDLE]: ENEMIES_ANIMATION.ARCHER.IDLE,
