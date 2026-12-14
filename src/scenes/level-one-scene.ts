@@ -181,7 +181,6 @@ export class LevelOneScene extends BaseScene {
     uiScene.events.once(Phaser.Scenes.Events.CREATE, () => {
       if (uiScene instanceof UiScene) {
         ServiceLocator.register(ServiceKeys.ui, uiScene.getUI());
-        // this.ui = uiScene.getUI();
         initWorld();
 
         // Debug

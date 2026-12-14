@@ -3,6 +3,7 @@ import { isSoundAlive } from '@/utils/helpers';
 
 export class AudioSystem {
   private currentAmbient: Phaser.Sound.BaseSound | null = null;
+  private fadingAmbient: Phaser.Sound.BaseSound | null = null;
   private currentKey: string | null = null;
 
   private musicTween: Phaser.Tweens.Tween | null = null;
@@ -24,7 +25,41 @@ export class AudioSystem {
     if (volume === 0) {
       this.currentAmbient = null;
       this.destroySoundSafely(previousAmbient);
+      this.destroySoundSafely(this.fadingAmbient);
+      this.fadingAmbient = null;
       return;
+    }
+
+    if (previousAmbient && !previousAmbient.isPlaying) {
+      this.destroySoundSafely(previousAmbient);
+
+      if (
+        this.fadingAmbient &&
+        isSoundAlive(this.fadingAmbient) &&
+        this.fadingAmbient.key === key
+      ) {
+        const restoredAmbient = this.fadingAmbient;
+        this.fadingAmbient = null;
+        this.currentAmbient = restoredAmbient;
+
+        this.scene.tweens.killTweensOf(restoredAmbient);
+        this.scene.tweens.add({
+          targets: restoredAmbient,
+          volume: volume,
+          duration: duration,
+          onUpdate: (tween) => {
+            if (!isSoundAlive(restoredAmbient)) {
+              tween.remove();
+            }
+          },
+        });
+        return;
+      }
+    }
+
+    if (this.fadingAmbient && this.fadingAmbient !== previousAmbient) {
+      this.destroySoundSafely(this.fadingAmbient);
+      this.fadingAmbient = null;
     }
 
     const nextAmbient = this.scene.sound.add(key, { loop: true });
@@ -55,7 +90,9 @@ export class AudioSystem {
       });
     };
 
-    if (previousAmbient) {
+    //if (previousAmbient) {
+    if (previousAmbient && isSoundAlive(previousAmbient)) {
+      this.fadingAmbient = previousAmbient;
       this.scene.tweens.killTweensOf(previousAmbient);
       this.scene.tweens.add({
         targets: previousAmbient,
@@ -67,6 +104,9 @@ export class AudioSystem {
           }
         },
         onComplete: () => {
+          if (this.fadingAmbient === previousAmbient) {
+            this.fadingAmbient = null;
+          }
           this.destroySoundSafely(previousAmbient);
           activateNextAmbient();
         },
@@ -77,6 +117,11 @@ export class AudioSystem {
   }
 
   public stopAmbient(fade: boolean = true): void {
+    if (this.fadingAmbient) {
+      this.destroySoundSafely(this.fadingAmbient);
+      this.fadingAmbient = null;
+    }
+
     if (!this.currentAmbient) {
       this.currentKey = null;
       return;

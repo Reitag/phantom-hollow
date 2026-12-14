@@ -71,6 +71,15 @@ export class QuestLog extends Board {
 
   public toggleQuestLog(): void {
     if (!this.isOpen) {
+      const mainQuestState = SaveService.getQuestState(QUEST_IDS.MAIN_QUEST);
+      if (
+        mainQuestState !== 'waiting' &&
+        mainQuestState !== 'completed' &&
+        mainQuestState !== 'done'
+      ) {
+        SaveService.setQuestState(QUEST_IDS.MAIN_QUEST, 'waiting');
+      }
+
       this.openBoard();
       ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.PAPER_OPEN);
       this.registerQuestLogEvents();
