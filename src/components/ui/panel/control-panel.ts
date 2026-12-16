@@ -60,7 +60,6 @@ export class ControlPanel extends Panel {
     }
   }
 
-  /////
   public triggerQuestNotification(): void {
     const trophyIcon = this.slots[2]?.icon;
     if (!trophyIcon) return;
@@ -76,8 +75,6 @@ export class ControlPanel extends Panel {
 
     this.startTrophyOverlayBlink(trophyIcon);
   }
-
-  ////
 
   protected emitSlotRelease(i: number): void {}
   protected triggerTooltip(index: number): void {}
@@ -99,7 +96,6 @@ export class ControlPanel extends Panel {
             this.handleHelpBtn();
             break;
           case 2:
-            this.stopTrophyOverlayBlink();
             this.handleQuestsBtn();
             break;
         }
@@ -176,9 +172,6 @@ export class ControlPanel extends Panel {
     if (this.trophyOverlay) {
       this.trophyOverlay.destroy();
       this.trophyOverlay = null;
-
-      // Set waitinf state for main quest
-      SaveService.setQuestState(QUEST_IDS.MAIN_QUEST, 'waiting');
     }
 
     if (this.trophyHintTween) {
@@ -214,6 +207,13 @@ export class ControlPanel extends Panel {
   }
 
   private handleQuestsBtn(): void {
+    if (this.trophyOverlay) this.stopTrophyOverlayBlink();
+
     ServiceLocator.resolve(ServiceKeys.ui).getBoard<QuestLog>('quest-log').toggleQuestLog();
+
+    // Set waitinf state for main quest
+    if (SaveService.getQuestState(QUEST_IDS.MAIN_QUEST) === 'pending') {
+      SaveService.setQuestState(QUEST_IDS.MAIN_QUEST, 'waiting');
+    }
   }
 }

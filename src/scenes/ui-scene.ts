@@ -83,6 +83,10 @@ export class UiScene extends BaseScene {
           ServiceLocator.resolve(ServiceKeys.panel).controlBar.triggerQuestNotification();
         });
       });
+    } else {
+      if (SaveService.getQuestState(QUEST_IDS.MAIN_QUEST) === 'pending') {
+        SaveService.setQuestState(QUEST_IDS.MAIN_QUEST, 'waiting');
+      }
     }
   }
 
