@@ -1,11 +1,16 @@
 import { MUSIC } from '@/constants/asset-keys';
+import { isSoundAlive } from '@/utils/helpers';
 
 export class AudioSystem {
   private currentAmbient: Phaser.Sound.BaseSound | null = null;
+  private fadingAmbient: Phaser.Sound.BaseSound | null = null;
   private currentKey: string | null = null;
 
   private musicTween: Phaser.Tweens.Tween | null = null;
   private ambientTween: Phaser.Tweens.Tween | null = null;
+
+  private fadeInTween: Phaser.Tweens.Tween | null = null;
+  private fadeOutTween: Phaser.Tweens.Tween | null = null;
 
   constructor(private scene: Phaser.Scene) {}
 
@@ -21,45 +26,106 @@ export class AudioSystem {
     this.currentKey = key;
 
     if (volume === 0) {
+      this.fadeInTween?.remove();
+      this.fadeOutTween?.remove();
       this.currentAmbient = null;
-      if (previousAmbient) {
-        previousAmbient.stop();
-        previousAmbient.destroy();
-      }
+      this.destroySoundSafely(previousAmbient);
+      this.destroySoundSafely(this.fadingAmbient);
+      this.fadingAmbient = null;
       return;
     }
 
-    const nextAmbient = this.scene.sound.add(key, { loop: true });
-    // Explicitly set 0 because Phaser/browser can ignore config volume on play
-    nextAmbient.volume = 0;
+    if (previousAmbient && !previousAmbient.isPlaying) {
+      this.fadeInTween?.remove();
+      this.destroySoundSafely(previousAmbient);
 
+      if (
+        this.fadingAmbient &&
+        isSoundAlive(this.fadingAmbient) &&
+        this.fadingAmbient.key === key
+      ) {
+        const restoredAmbient = this.fadingAmbient;
+        this.fadingAmbient = null;
+        this.currentAmbient = restoredAmbient;
+
+        this.fadeOutTween?.remove();
+        this.fadeOutTween = null;
+
+        const restoreProxy = { vol: restoredAmbient.volume };
+        this.fadeInTween = this.scene.tweens.add({
+          targets: restoreProxy,
+          vol: volume,
+          duration: duration,
+          onUpdate: (tween) => {
+            if (!isSoundAlive(restoredAmbient)) {
+              tween.remove();
+              return;
+            }
+            restoredAmbient.setVolume(restoreProxy.vol);
+          },
+        });
+        return;
+      }
+    }
+
+    if (this.fadingAmbient && this.fadingAmbient !== previousAmbient) {
+      this.fadeOutTween?.remove();
+      this.destroySoundSafely(this.fadingAmbient);
+      this.fadingAmbient = null;
+    }
+
+    const nextAmbient = this.scene.sound.add(key, { loop: true });
+    nextAmbient.volume = 0; // Explicity 0 for Browser
     this.currentAmbient = nextAmbient;
 
     const activateNextAmbient = () => {
       if (volume === 0 || this.currentKey !== key) {
-        nextAmbient.stop();
-        nextAmbient.destroy();
+        this.destroySoundSafely(nextAmbient);
         if (this.currentKey === key) this.currentAmbient = null;
         return;
       }
 
+      if (!isSoundAlive(nextAmbient)) return;
       nextAmbient.play();
 
-      this.scene.tweens.add({
-        targets: nextAmbient,
-        volume: volume,
+      this.fadeInTween?.remove();
+      const nextProxy = { vol: nextAmbient.volume };
+      this.fadeInTween = this.scene.tweens.add({
+        targets: nextProxy,
+        vol: volume,
         duration: duration,
+        onUpdate: (tween) => {
+          if (!isSoundAlive(nextAmbient)) {
+            tween.remove();
+            return;
+          }
+          nextAmbient.setVolume(nextProxy.vol);
+        },
       });
     };
 
-    if (previousAmbient) {
-      this.scene.tweens.add({
-        targets: previousAmbient,
-        volume: 0,
+    if (previousAmbient && isSoundAlive(previousAmbient)) {
+      this.fadingAmbient = previousAmbient;
+      this.fadeInTween?.remove();
+      this.fadeOutTween?.remove();
+
+      const prevProxy = { vol: previousAmbient.volume };
+      this.fadeOutTween = this.scene.tweens.add({
+        targets: prevProxy,
+        vol: 0,
         duration: duration,
+        onUpdate: (tween) => {
+          if (!isSoundAlive(previousAmbient)) {
+            tween.remove();
+            return;
+          }
+          previousAmbient.setVolume(prevProxy.vol);
+        },
         onComplete: () => {
-          previousAmbient.stop();
-          previousAmbient.destroy();
+          if (this.fadingAmbient === previousAmbient) {
+            this.fadingAmbient = null;
+          }
+          this.destroySoundSafely(previousAmbient);
           activateNextAmbient();
         },
       });
@@ -69,46 +135,67 @@ export class AudioSystem {
   }
 
   public stopAmbient(fade: boolean = true): void {
+    this.fadeInTween?.remove();
+    this.fadeOutTween?.remove();
+
+    if (this.fadingAmbient) {
+      this.destroySoundSafely(this.fadingAmbient);
+      this.fadingAmbient = null;
+    }
+
     if (!this.currentAmbient) {
       this.currentKey = null;
       return;
     }
 
+    const ambientToStop = this.currentAmbient;
+    this.currentAmbient = null;
     this.currentKey = null;
 
-    if (fade) {
-      this.scene.tweens.add({
-        targets: this.currentAmbient,
-        volume: 0,
+    if (fade && isSoundAlive(ambientToStop)) {
+      const stopProxy = { vol: ambientToStop.volume };
+      this.fadeOutTween = this.scene.tweens.add({
+        targets: stopProxy,
+        vol: 0,
         duration: 1000,
+        onUpdate: (tween) => {
+          if (!isSoundAlive(ambientToStop)) {
+            tween.remove();
+            return;
+          }
+          ambientToStop.setVolume(stopProxy.vol);
+        },
         onComplete: () => {
-          this.currentAmbient?.stop();
-          this.currentAmbient?.destroy();
-          this.currentAmbient = null;
+          this.destroySoundSafely(ambientToStop);
         },
       });
     } else {
-      this.currentAmbient.stop();
-      this.currentAmbient?.destroy();
-      this.currentAmbient = null;
+      this.destroySoundSafely(ambientToStop);
     }
   }
 
-  /*public playBackgroundMusic(key: string, config?: Phaser.Types.Sound.SoundConfig): void {
-    this.scene.game.audioService.music.play(key, config);
-  }*/
   public playBackgroundMusic(
     key: string,
     config?: Phaser.Types.Sound.SoundConfig
   ): Phaser.Sound.BaseSound | undefined {
     this.scene.sound.getAllPlaying().forEach((sound) => {
       if (sound.isMusic) {
-        sound.stop();
-        sound.destroy();
+        this.destroySoundSafely(sound);
       }
     });
 
     return this.scene.game.audioService.music.play(key, config);
+  }
+
+  public stopBackgroundMusic(): void {
+    this.musicTween?.remove();
+    this.musicTween = null;
+
+    this.scene.sound.getAllPlaying().forEach((sound) => {
+      if (sound.isMusic) {
+        this.destroySoundSafely(sound);
+      }
+    });
   }
 
   // Return instance
@@ -116,9 +203,7 @@ export class AudioSystem {
     key: string,
     config?: Phaser.Types.Sound.SoundConfig
   ): Phaser.Sound.BaseSound {
-    const sound = this.scene.game.audioService.sfx.play(key, config);
-
-    return sound;
+    return this.scene.game.audioService.sfx.play(key, config);
   }
 
   public playImportantSFX(key: string, durationMs: number = 3000): void {
@@ -136,62 +221,65 @@ export class AudioSystem {
       }
     }
 
-    const isSoundAlive = (
-      sound: Phaser.Sound.BaseSound | null
-    ): sound is Phaser.Sound.BaseSound => {
-      return !!(sound && sound.isPlaying);
-    };
-
     // --- music handle ---
-    if (activeTrack) {
+    if (activeTrack && isSoundAlive(activeTrack)) {
       const musicTrack = activeTrack;
 
       if (this.musicTween) {
         this.musicTween.remove();
       }
 
+      const fadeOutProxy = { vol: musicTrack.volume };
       this.musicTween = this.scene.tweens.add({
-        targets: musicTrack,
-        volume: targetMusicVol * 0.15, // 15%
+        targets: fadeOutProxy,
+        vol: targetMusicVol * 0.15, // 15%
         duration: 150,
         onUpdate: (tween) => {
           if (!isSoundAlive(musicTrack)) {
             tween.remove();
+            return;
           }
+          musicTrack.setVolume(fadeOutProxy.vol);
         },
         onComplete: () => {
-          if (isSoundAlive(musicTrack)) {
-            this.musicTween = this.scene.tweens.add({
-              targets: musicTrack,
-              volume: targetMusicVol,
-              duration: durationMs,
-              onUpdate: (tween) => {
-                if (!isSoundAlive(musicTrack)) {
-                  tween.remove();
-                }
-              },
-            });
-          }
+          if (!isSoundAlive(musicTrack)) return;
+
+          const fadeInProxy = { vol: musicTrack.volume };
+          this.musicTween = this.scene.tweens.add({
+            targets: fadeInProxy,
+            vol: targetMusicVol,
+            duration: durationMs,
+            onUpdate: (tween) => {
+              if (!isSoundAlive(musicTrack)) {
+                tween.remove();
+                return;
+              }
+              musicTrack.setVolume(fadeInProxy.vol);
+            },
+          });
         },
       });
     }
 
     // --- ambient handle ---
-    if (this.currentAmbient) {
+    if (this.currentAmbient && isSoundAlive(this.currentAmbient)) {
       const ambientTrack = this.currentAmbient;
 
       if (this.ambientTween) {
         this.ambientTween.remove();
       }
 
+      const fadeOutProxy = { vol: ambientTrack.volume };
       this.ambientTween = this.scene.tweens.add({
-        targets: ambientTrack,
-        volume: targetAmbientVol * 0.05, // 5%
+        targets: fadeOutProxy,
+        vol: targetAmbientVol * 0.05, // 5%
         duration: 150,
         onUpdate: (tween) => {
           if (!isSoundAlive(ambientTrack) || this.currentAmbient !== ambientTrack) {
             tween.remove();
+            return;
           }
+          ambientTrack.setVolume(fadeOutProxy.vol);
         },
         onComplete: () => {
           if (
@@ -199,14 +287,17 @@ export class AudioSystem {
             this.currentAmbient === ambientTrack &&
             this.currentKey
           ) {
+            const fadeInProxy = { vol: ambientTrack.volume };
             this.ambientTween = this.scene.tweens.add({
-              targets: ambientTrack,
-              volume: targetAmbientVol,
+              targets: fadeInProxy,
+              vol: targetAmbientVol,
               duration: durationMs,
               onUpdate: (tween) => {
                 if (!isSoundAlive(ambientTrack) || this.currentAmbient !== ambientTrack) {
                   tween.remove();
+                  return;
                 }
+                ambientTrack.setVolume(fadeInProxy.vol);
               },
             });
           }
@@ -217,11 +308,20 @@ export class AudioSystem {
     this.play(key);
   }
 
-  public stopAllByKey(key: string) {
+  public stopAllByKey(key: string): void {
     this.scene.sound.stopByKey(key);
   }
 
-  public setMute(value: boolean) {
+  public setMute(value: boolean): void {
     this.scene.sound.mute = value;
+  }
+
+  private destroySoundSafely(sound: Phaser.Sound.BaseSound | null): void {
+    if (!sound) return;
+    this.scene.tweens.killTweensOf(sound);
+    if (isSoundAlive(sound)) {
+      sound.stop();
+      sound.destroy();
+    }
   }
 }

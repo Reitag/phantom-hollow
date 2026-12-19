@@ -128,6 +128,14 @@ export class LootZone extends Interactable {
         }
       });
     }
+
+    // For failed cryustal quest
+    if (SaveService.getQuestState(QUEST_IDS.CRYSTAL) !== 'done') {
+      this.scene.events.once('crystal-shrine:dropped', this.clearRemainingCrystalsLootZones, this);
+      this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.scene.events.off('crystal-shrine:dropped', this.clearRemainingCrystalsLootZones, this);
+      });
+    }
   }
 
   public createLootZone(id: string, zone: Phaser.GameObjects.Zone, loot: Loot[]): void {
@@ -222,6 +230,32 @@ export class LootZone extends Interactable {
 
   protected onLeave(): void {
     this.ui.hideTooltip();
+  }
+
+  private clearRemainingCrystalsLootZones(): void {
+    if (SaveService.getQuestState(QUEST_IDS.CRYSTAL) === 'completed') return;
+
+    this.lootZones.forEach((lootZone) => {
+      if (lootZone.id.startsWith('crystal-')) {
+        lootZone.activated = true;
+        lootZone.loot = [];
+        lootZone.vfx?.destroy();
+        lootZone.vfx = undefined;
+
+        this.triggerZones.remove(lootZone.zone, true, true);
+      }
+    });
+
+    this.lootZones = this.lootZones.filter((lz) => !lz.id.startsWith('crystal-'));
+
+    SaveService.patch({
+      worldState: {
+        ...SaveService.data.worldState,
+        droppedLoot: SaveService.data.worldState.droppedLoot.filter(
+          (drop) => !drop.id.startsWith('crystal-')
+        ),
+      },
+    });
   }
 
   private tryAddLoot(loot: { id: string; amount: number }[]): boolean {

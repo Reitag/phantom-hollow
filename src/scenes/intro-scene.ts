@@ -4,7 +4,7 @@ import { INTRO_TEXT } from '@/constants/board-texts';
 
 export class IntroScene extends BaseScene {
   private storyText: Phaser.GameObjects.Text | null = null;
-  private continueButton: Phaser.GameObjects.Image | null = null;
+  private playButton: Phaser.GameObjects.Image | null = null;
   private typewriterTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() {
@@ -37,12 +37,12 @@ export class IntroScene extends BaseScene {
     this.startTypewriter(INTRO_TEXT.TEXT, 90);
 
     // Continue Button
-    this.continueButton = this.createButton(width / 2, height - 40, {
-      key: UI.MENU_UI_CONTINUE_BTN,
+    this.playButton = this.createButton(width / 2, height - 40, {
+      key: UI.MISC_UI_PLAY_BTN,
       action: () => this.startGame(),
     });
 
-    this.buttons.push(this.continueButton);
+    this.buttons.push(this.playButton);
 
     // Fade in
     this.cameras.main.fadeIn(1000, 0, 0, 0);
@@ -112,8 +112,8 @@ export class IntroScene extends BaseScene {
   protected cleanup(): void {
     super.cleanup();
 
-    this.continueButton?.destroy();
-    this.continueButton = null;
+    this.playButton?.destroy();
+    this.playButton = null;
 
     this.storyText?.destroy();
     this.storyText = null;

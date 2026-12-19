@@ -32,6 +32,7 @@ export class NPCSpawn {
         casting: false,
         aggro: false,
       },
+      isBoss: false,
     }).setDepth(Z_POSITION.NPC);
 
     CollisionService.resolveGroup(GroupKeys.npc)?.add(this.alchemist, true);

@@ -4,8 +4,8 @@ import { NPC_ANIMATION } from '@/constants/animation-keys';
 export class Alchemist extends Character {
   public scene: Phaser.Scene;
 
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.scene = scene;
 

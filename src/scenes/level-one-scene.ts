@@ -46,6 +46,7 @@ import { SpellCooldowns } from '@/components/modules/spell-cooldowns';
 import { Character } from '@/base/objects/character';
 import { Spell } from '@/base/objects/spell';
 import { Position, SaveGame } from '@/utils/types';
+import { isSoundAlive } from '@/utils/helpers';
 import { UiScene } from './ui-scene';
 // @ts-expect-error JS import
 import { DebugScreen } from '../../tools/debug-screen.js';
@@ -95,7 +96,6 @@ export class LevelOneScene extends BaseScene {
   private map!: Tilemap;
   private npc!: NPCSpawn;
   private questMark!: QuestMark;
-  private canPlayerGetDamage = true;
   private isLevelFinished = false;
   private isLevelInitialized = false;
 
@@ -181,7 +181,6 @@ export class LevelOneScene extends BaseScene {
     uiScene.events.once(Phaser.Scenes.Events.CREATE, () => {
       if (uiScene instanceof UiScene) {
         ServiceLocator.register(ServiceKeys.ui, uiScene.getUI());
-        // this.ui = uiScene.getUI();
         initWorld();
 
         // Debug
@@ -218,7 +217,7 @@ export class LevelOneScene extends BaseScene {
     this.createAmbientZones();
 
     this.createMusicZones();
-    this.time.delayedCall(15000, () => this.setupMusicLoop(), [], this);
+    this.musicTimer = this.time.delayedCall(15000, () => this.setupMusicLoop(), [], this);
   }
 
   private createParallaxBackground(): void {
@@ -595,29 +594,19 @@ export class LevelOneScene extends BaseScene {
   }
 
   private handleSpikeHit(): void {
-    if (!this.canPlayerGetDamage) return;
-
-    this.player.takeDamage(SPIKE_HIT);
-    this.canPlayerGetDamage = false;
-
-    this.time.delayedCall(500, () => {
-      this.canPlayerGetDamage = true;
-    });
+    this.player.takeTrapDamage(SPIKE_HIT, 500);
   }
 
   private handleSpearHit(target: Phaser.GameObjects.GameObject, tile: Phaser.Tilemaps.Tile): void {
     if (!tile) return;
 
     if (target instanceof Character) {
-      if (tile.properties.collides && !target.getDead() && this.canPlayerGetDamage) {
-        target.takeDamage(SPEAR_HIT, 'spear');
-        ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SPEAR_IMPACT);
+      if (tile.properties.collides && !target.getDead()) {
+        const isDamaged = target.takeTrapDamage(SPEAR_HIT, 3000, 'spear');
 
-        this.canPlayerGetDamage = false;
-
-        this.time.delayedCall(3000, () => {
-          this.canPlayerGetDamage = true;
-        });
+        if (isDamaged) {
+          ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SPEAR_IMPACT);
+        }
       }
     }
   }
@@ -809,6 +798,12 @@ export class LevelOneScene extends BaseScene {
   }
 
   private setupMusicLoop(): void {
+    if (this.currentAmbient === 'cave') {
+      this.clearMusicTimer();
+      this.musicTimer = this.time.delayedCall(5000, () => this.defaultMusicLoop(), [], this);
+      return;
+    }
+
     this.currentTheme = 'default';
     this.lastMusicKey = MUSIC.MUSIC_1;
 
@@ -903,6 +898,9 @@ export class LevelOneScene extends BaseScene {
         | Phaser.Sound.NoAudioSound
         | Phaser.Sound.HTML5AudioSound
         | Phaser.Sound.WebAudioSound;
+      // Check that audio didnt destroy
+      if (!isSoundAlive(sound)) return;
+
       if (audio.isMusic) {
         audio.volume = musicVolume;
         audio.setVolume(musicVolume);
@@ -916,7 +914,11 @@ export class LevelOneScene extends BaseScene {
   }
 
   protected cleanup(): void {
+    this.clearMusicTimer();
+    this.clearRuinsPauseTimer();
     this.audio?.stopAmbient(false);
+    this.audio?.stopBackgroundMusic();
+    this.currentTheme = 'none';
     this.audio = null;
     this.currentAmbient = null;
     this.events.off('resume', this.resumeSceneHandlerBind);
@@ -928,6 +930,10 @@ export class LevelOneScene extends BaseScene {
       this.debugScreen = null;
     }
     // Debug
+
+    // Clear polygon's arrays
+    this.ambientZones = [];
+    this.musicZones = [];
 
     this.time.removeAllEvents();
     this.isLevelInitialized = false;

@@ -9,8 +9,8 @@ import { CHARACTER_ANIMATION_KEYS, ENEMIES_ANIMATION } from '@/constants/animati
 import { CHARACTERS } from '@/constants/asset-keys';
 
 export class SkeletonWarrior extends Character {
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.animations = {
       [CHARACTER_ANIMATION_KEYS.IDLE]: ENEMIES_ANIMATION.SKELETON_WARRIOR.IDLE,

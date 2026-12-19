@@ -23,6 +23,7 @@ import { QUEST_IDS } from '@/constants/quest-ids';
 import { fireRelic, frostRelic } from '@/game/items/relics';
 import { PLAYER_STATS } from '@/constants/object-stats';
 import { SpellPower } from '@/components/stats/damage';
+import { isArcadePhysicsBody } from '@/utils/helpers';
 
 export class Player extends Character {
   public scene: Phaser.Scene;
@@ -38,8 +39,8 @@ export class Player extends Character {
     [QUEST_IDS.CRYSTAL]: false,
   };
 
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
-    super({ scene, position, keyName, frame, facingRight, stats });
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
+    super({ scene, position, keyName, frame, facingRight, stats, isBoss });
 
     this.scene = scene;
     this.spellSystem = ServiceLocator.resolve(ServiceKeys.spellSystem);
@@ -156,6 +157,10 @@ export class Player extends Character {
   }
 
   protected override onAliveStart(): void {
+    if ((isArcadePhysicsBody(this.body) && !this.body.enable) || !this.visible) {
+      this.enableBody(true, this.x, this.y, true, true);
+    }
+
     this.controls.enable();
     const max = this.stats.health?.max;
     if (!max) throw new Error("Uknown character's max health");

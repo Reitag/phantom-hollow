@@ -10,8 +10,6 @@ export const SPEAR_HIT = 5000;
 
 export const FIRE_BALL_STATS = {
   HIT: 25,
-  //HIT: 2500,
-  //HIT: 300,
   SPEED: 300,
   CAST_TIME: 800,
   LIFE_TIME: 1100,

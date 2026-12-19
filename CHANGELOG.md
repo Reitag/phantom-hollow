@@ -6,6 +6,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.0.0] - 2026-12-20
+
+Initial public release of 'Embercrest Rising'.
+
+### Added
+
+- Error handling for 'localStorage' and JSON parsing in 'SaveService'.
+- Game cover art and 4 gameplay screenshots in '.github/assets/'.
+- Build script in 'tools/' to copy 'CREDITS.txt' and 'THIRD_PARTY_LICENSES.txt' into 'public/' during web builds.
+
+### Changed
+
+- Replaced the 'Continue' button with a 'Play' button in 'IntroScene'.
+- Adjusted player vertical spawn and bonfire resurrection Y-offsets.
+- Replaced the previous desktop uninstaller icon with a custom recolored pixel-art icon.
+- Replaced the old pop-up controls board and start mission button with a floating controls tutorial and a quest log indicator.
+- Updated 'README.md' with the release title 'Embercrest Rising' and 'phantom-hollow' codename, full game synopsis, screenshots showcase, controls table, team credits, and setup and build commands.
+- Updated the project description in 'package.json'.
+- Increased projectile travel speed for empowered 'FireBall' casts granted by the Fire Relic and updated its item description.
+- Quest items now automatically fail and close their respective quests as 'done' if discarded from the inventory.
+
+### Fixed
+
+- Crash when modifying volume or destroying slready destroyed or inactive WebAudio instances
+- Potential race condition in 'EnemySpawn' where delayed respawn animations instantiated enemies after scene shutdown.
+- Timer duplication and dirty-flag persistence issues when restarting or clearing game sessions in 'SaveService'.
+- Invalid 'win.publisherName' property in 'electron-builder.yml'.
+- Bug in 'LevelOneScene' where player becames invulnerable for spear's hits.
+- Infinite tile-backoff loop and lingering timer in 'Blink', plus missing physics body restoration if killed mid-teleport.
+- Buffered keyboard inputs persisting after death and causing unintended spell casts on respawn.
+- Duplicating ambient and music zone arrays across level restarts and lingering timers after scene shutdown.
+- Scene shutdown ordering in 'PauseScene' to stop 'UiScene' before clearing 'ServiceLocator'.
+- Frostbite ability failing to trigger or apply its effect on bosses.
+- Ambient audio failing to restore when quickly entering and exiting zones in 'AudioSystem'.
+- Lingering updates and stuck purple tint during fade-out in 'DreadAura'.
+- 'ShadowVulnerability' adding a debuff icon to the player UI when hitting other enemies.
+- Potential crash when destroying inactive timer text in 'ModifierIconContainer'.
+- Visual glitch where the boss appeared at its starting position and teleported to the target if the player died during 'ShadowTrail'.
+- Crash during scene shutdown caused by cascading child destruction of 'DreadAura' visuals inside Phaser's 'DisplayList' cleanup loop.
+- Exploit allowing players to fire a second instant 'FireBall' at maximum range before the first empowered projectile impacts a target.
+- 'MutatedBat' aggro and explosion sound effects playing globally across the map after player resurrection.
+- Initial background music triggering while the player is inside a cave zone.
+- Rare crash in 'AudioSystem' caused by volume tweens mutating destroyed 'WebAudioSound' instances during fade-out/fade-in transitions.
+- Lingering background music continuing to play after a straight scene shutdown.
+
+
 ## [1.0.0-rc.3] - 2026-12-02
 
 ### Added

@@ -10,6 +10,8 @@ export class DreadAura extends Spell {
   private tween: Phaser.Tweens.Tween;
   private range: number;
   private ui: UiSystem;
+  private isDestroying = false;
+  private lastTarget: Character | null = null;
 
   constructor({ scene, position, keyName, caster, damage }: SpellConfig, range: number) {
     super({
@@ -65,7 +67,10 @@ export class DreadAura extends Spell {
   public applyEffect(target: Character): void {}
 
   public update(target: Character, delta: number): void {
+    if (this.isDestroying) return;
+
     this.cast();
+    this.lastTarget = target;
 
     if (!target || target.getDead()) {
       this.removeDebuffIcon(target);
@@ -86,6 +91,22 @@ export class DreadAura extends Spell {
   }
 
   public destroy(fromScene?: boolean): void {
+    if (this.isDestroying) return;
+    this.isDestroying = true;
+
+    this.tween?.stop();
+
+    if (this.lastTarget && this.lastTarget.active) {
+      this.lastTarget.clearTint();
+      this.removeDebuffIcon(this.lastTarget);
+    }
+
+    if (fromScene || !this.scene?.sys?.isActive()) {
+      this.tween?.destroy();
+      super.destroy(fromScene);
+      return;
+    }
+
     this.ui.removeModifierIcon(UI.DREAD_AURA_DEBUFF);
 
     this.scene.tweens.add({
@@ -95,8 +116,10 @@ export class DreadAura extends Spell {
       duration: 800,
       ease: 'Sine.easeOut',
       onComplete: () => {
-        this.aura.destroy();
-        this.tween.destroy();
+        if (this.aura?.active) {
+          this.aura.destroy();
+        }
+        this.tween?.destroy();
         super.destroy(fromScene);
       },
     });

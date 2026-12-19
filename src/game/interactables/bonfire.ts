@@ -1,6 +1,5 @@
 import { Interactable, InteractableNames } from '@/base/objects/interactable';
 import { Health } from '@/components/stats/health';
-import { Dialog } from '@/components/ui/dialog/dialog';
 import { MISC, OBJECTS, UI } from '@/constants/asset-keys';
 import { CRYSTAL_SHRINE_STATS } from '@/constants/object-stats';
 import { BONFIRE_TOOLTIP } from '@/constants/tooltip-params';
@@ -25,9 +24,6 @@ export class Bonfire extends Interactable {
   // Heal effect
   private health: Health | null = null;
   private circle: Phaser.GameObjects.Arc | null = null;
-
-  // Dialog
-  //private dialog: Dialog | null = null;
 
   constructor(scene: Phaser.Scene) {
     super(scene);
@@ -93,9 +89,8 @@ export class Bonfire extends Interactable {
     const bonfire = this.getCurrentBonfire();
     if (!bonfire) return;
 
-    const uiScene = this.scene.scene.get('UiScene');
+    //const uiScene = this.scene.scene.get('UiScene');
     const ui = ServiceLocator.resolve(ServiceKeys.ui);
-    //this.dialog = new Dialog(uiScene);
 
     // Already active
     if (bonfire.activated) {
@@ -106,26 +101,12 @@ export class Bonfire extends Interactable {
     ui.openConfirmDialog('Set this campfire as a new spawn point?\nCost: 10 GOLD.', () => {
       this.settingNewSpawnPoint(bonfire);
     });
-
-    /*this.dialog.setWarningDialog('Set this campfire as a new spawn point?\nCost: 10 GOLD.');
-
-    this.dialog.once('confirm', () => {
-      this.settingNewSpawnPoint(bonfire);
-    });
-
-    this.dialog.once('cancel', () => {
-      this.destroyDialogBox();
-      return;
-    });*/
   }
 
   protected onLeave(): void {
     this.ui.hideTooltip();
     this.stopHealing();
 
-    /*if (this.dialog) {
-      this.destroyDialogBox();
-    }*/
     const ui = ServiceLocator.resolve(ServiceKeys.ui);
     ui.closeActiveDialog();
   }
@@ -137,7 +118,6 @@ export class Bonfire extends Interactable {
 
     // Not enough coins
     if (!coinKeeper.removeCoins(cost)) {
-      //this.destroyDialogBox();
       return;
     }
 
@@ -161,7 +141,7 @@ export class Bonfire extends Interactable {
 
     const newSpawn = {
       x: bonfire.zone.x,
-      y: bonfire.zone.y + 20,
+      y: bonfire.zone.y + 40,
     };
 
     playerHandler.setNewResurrectPosition(newSpawn);
@@ -234,11 +214,4 @@ export class Bonfire extends Interactable {
     if (!this.activeZone) return null;
     return this.bonfires.find((bonfire) => bonfire.zone === this.activeZone) ?? null;
   }
-
-  /*private destroyDialogBox(): void {
-    if (this.dialog) {
-      this.dialog.destroy();
-      this.dialog = null;
-    }
-  }*/
 }

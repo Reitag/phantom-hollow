@@ -57,13 +57,6 @@ export class Tutorial extends Board {
 
     // Buttons state
     this.updateButtonStates();
-
-    // Check if the player starts new game
-    if (!SaveService.hasSave()) {
-      this.scene.time.delayedCall(START_TUTORIAL_AND_FIRST_MISSION_DELAY, () => {
-        this.toggleTutorial();
-      });
-    }
   }
 
   public toggleTutorial(): void {

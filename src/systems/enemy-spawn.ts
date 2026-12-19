@@ -76,6 +76,7 @@ export class EnemySpawn {
           casting: true,
           aggro: true,
         },
+        isBoss: true,
       }).setDepth(Z_POSITION.ENEMY);
 
       CollisionService.resolveGroup(GroupKeys.enemy)?.add(evelWizzard, true);
@@ -108,6 +109,7 @@ export class EnemySpawn {
           casting: true,
           aggro: true,
         },
+        isBoss: true,
       }).setDepth(Z_POSITION.ENEMY);
 
       CollisionService.resolveGroup(GroupKeys.enemy)?.add(fireWorm, true);
@@ -150,6 +152,12 @@ export class EnemySpawn {
           Phaser.Animations.Events.ANIMATION_COMPLETE,
           (anim: Phaser.Animations.Animation) => {
             respawn.destroy();
+            if (
+              !this.scene ||
+              !this.scene.sys.isActive() ||
+              this.scene.sys.settings.status >= Phaser.Scenes.SHUTDOWN
+            )
+              return;
             spawnFn(pos);
           }
         );
@@ -192,6 +200,7 @@ export class EnemySpawn {
         casting: false,
         aggro: true,
       },
+      isBoss: false,
     });
 
     skeleton.setDepth(Z_POSITION.ENEMY);
@@ -218,6 +227,7 @@ export class EnemySpawn {
         casting: false,
         aggro: true,
       },
+      isBoss: false,
     });
 
     zombie.setDepth(Z_POSITION.ENEMY);
@@ -244,6 +254,7 @@ export class EnemySpawn {
         casting: false,
         aggro: true,
       },
+      isBoss: false,
     });
 
     archer.setDepth(Z_POSITION.ENEMY);

@@ -97,16 +97,20 @@ export class AiEvilWizard extends Boss {
   }
 
   protected chillBehaviour(): void {
+    if (this.isBusy) {
+      return;
+    }
+
     const fsm = this.boss.getStateMachine();
     const currentState = fsm.currentStateName;
+
+    if (!this.boss.getDead() && !this.boss.body?.enable) {
+      this.boss.enableBody(undefined, undefined, undefined, undefined, true);
+    }
 
     if (this.dreadAura) {
       this.dreadAura.destroy();
       this.dreadAura = null;
-    }
-
-    if (this.isBusy) {
-      this.isBusy = false;
     }
 
     if (currentState !== ENEMY_STATES.PATROL) {
@@ -196,6 +200,7 @@ export class AiEvilWizard extends Boss {
         casting: false,
         aggro: false,
       },
+      isBoss: false,
     }).setDepth(Z_POSITION.ENEMY);
 
     this.aiMutatedBat.addEnemy(bat);
@@ -236,10 +241,14 @@ export class AiEvilWizard extends Boss {
     ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SHADOW_TRAIL_DISAPPEARS);
 
     disappear.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+      if (this.boss.getDead() || !this.isBusy) return;
+
       const spell = this.spellFactory.createShadowTrail(this.boss);
       spell.cast();
 
       spell.once('spellFinished', () => {
+        if (this.boss.getDead() || !this.isBusy) return;
+
         this.boss.flipCharacterToRight(this.player.x > this.boss.x);
 
         const appear = new AttachedVfx({
@@ -252,6 +261,8 @@ export class AiEvilWizard extends Boss {
         ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.SHADOW_TRAIL_APPEARS);
 
         appear.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+          if (this.boss.getDead() || !this.isBusy) return;
+
           this.boss.enableBody(undefined, undefined, undefined, undefined, true);
           this.isBusy = false;
         });

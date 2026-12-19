@@ -220,6 +220,7 @@ export const UI = {
   MISC_UI_DLT_SAVE_DATA_BTN: 'misc-ui-dlt-save-data-btn',
   MISC_UI_RESET_SETTINGS_BTN: 'misc-ui-reset-settings-btn',
   MISC_UI_RESET_SETTINGS_DIS_BTN: 'misc-ui-reset-settings-dis-btn',
+  MISC_UI_PLAY_BTN: 'misc-ui-play-btn',
   MISC_ON_BTN: 'misc-on-btn',
   MISC_OFF_BTN: 'misc-off-btn',
   CURSOR: 'cursor',

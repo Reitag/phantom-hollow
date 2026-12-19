@@ -72,9 +72,11 @@ export abstract class InputController {
 
   public disable(): void {
     this.disabled = true;
+    this.reset();
   }
 
   public enable(): void {
     this.disabled = false;
+    this.reset();
   }
 }

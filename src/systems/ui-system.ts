@@ -136,12 +136,6 @@ export class UiSystem {
     this.coins.decreaseCoins(amount);
   }
 
-  /*public addWarningDialog(text: string): Dialog {
-    const dialog = new Dialog(this.uiScene);
-    dialog.setWarningDialog(text);
-    return dialog;
-  }*/
-
   // Dialog
   public openConfirmDialog(text: string, onConfirm: () => void, onCancel?: () => void): void {
     if (this.activeDialog) return;

@@ -137,13 +137,13 @@ export class ModifierIconContainer {
         callback: () => {
           if (!timerText || !timerText.active) {
             tick.remove();
-            timerText.destroy();
+            timerText?.destroy();
             return;
           }
 
           if (!timerText) tick.destroy();
           const current = parseInt(timerText.text);
-          timerText.setText(`${Math.max(0, current - 1)}`);
+          timerText?.setText(`${Math.max(0, current - 1)}`);
         },
       });
     }

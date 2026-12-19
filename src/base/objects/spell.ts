@@ -175,6 +175,8 @@ export abstract class Spell extends ArcadeSprite {
 
   protected setSpellVelocity(): void {
     this.scene.physics.world.once('worldstep', () => {
+      if (!this.active) return;
+
       if (this.speed != null && this.direction != null) {
         this.setVelocityX(this.speed * this.direction);
       }

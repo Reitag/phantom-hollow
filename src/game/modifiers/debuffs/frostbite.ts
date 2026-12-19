@@ -17,7 +17,6 @@ export class FrostBite implements Modifier {
 
   private ui: UiSystem;
   private hasRelic = false;
-  private bossNames = ['FireWorm', 'EvilWizzard'];
 
   constructor(private scene: Phaser.Scene) {
     this.ui = ServiceLocator.resolve(ServiceKeys.ui);
@@ -29,11 +28,9 @@ export class FrostBite implements Modifier {
 
   public apply(target: Character): void {
     const stats = target.getStats();
-    const isBoss = this.bossNames.includes(target.constructor.name);
+    const isBoss = target.getIsBoss();
 
     if (isBoss) {
-      /*stats.damage.meleeAttack?.addMultiplier(this.id, FROSTBITE.getDamageEffect(this.hasRelic));
-      stats.damage.spellPower?.addMultiplier(this.id, FROSTBITE.getDamageEffect(this.hasRelic));*/
       stats.defense?.addModifier(this.id, FROSTBITE.effect);
     } else {
       target.anims.timeScale = 0.5;
@@ -58,11 +55,9 @@ export class FrostBite implements Modifier {
 
     this.scene.time.delayedCall(this.duration, () => {
       const stats = target.getStats();
-      const isBoss = this.bossNames.includes(target.constructor.name);
+      const isBoss = target.getIsBoss();
 
       if (isBoss) {
-        /*stats.damage.meleeAttack?.removeMultiplier(this.id);
-        stats.damage.spellPower?.removeMultiplier(this.id);*/
         stats.defense?.removeModifier(this.id);
       } else {
         if (target && target.active) {

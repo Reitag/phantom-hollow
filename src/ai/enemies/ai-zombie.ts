@@ -46,7 +46,7 @@ export class AiZombie extends Enemy {
           this.player,
           [ZOMBIE_STATS.HIT, ZOMBIE_STATS.FRAME_ON_HIT],
           AUDIO.UNARMED_IMPACT,
-          this.diseaseTarget
+          this.diseaseTarget.bind(this)
         );
       }
     }
@@ -60,6 +60,7 @@ export class AiZombie extends Enemy {
 
   protected aggroedBehaviour(enemy: Character, fsm: StateMachine): void {
     const currentState = fsm.currentStateName;
+    if (currentState === SHARED_STATES.FREEZE) return;
 
     if (enemy.anims.isPlaying && enemy.anims.currentAnim?.key === ENEMIES_ANIMATION.ZOMBIE.ATTACK) {
       return;

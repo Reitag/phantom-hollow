@@ -27,6 +27,7 @@ export interface CharacterConfig extends SpriteConfig {
     casting: boolean;
     aggro: boolean;
   };
+  isBoss: boolean;
 }
 
 export class Character extends ArcadeSprite {
@@ -37,8 +38,11 @@ export class Character extends ArcadeSprite {
   protected modifier: ModifierSystem;
   protected ui: UiSystem;
   protected stats: Stats;
+  protected isBoss: boolean;
 
-  constructor({ scene, position, keyName, frame, facingRight, stats }: CharacterConfig) {
+  private lastTrapHitTime = 0;
+
+  constructor({ scene, position, keyName, frame, facingRight, stats, isBoss }: CharacterConfig) {
     super({ scene, position, keyName, frame });
 
     this.facingRight = facingRight;
@@ -58,6 +62,7 @@ export class Character extends ArcadeSprite {
       casting: stats.casting !== false ? new Casting() : null,
       aggro: stats.aggro !== false ? new Aggro() : null,
     };
+    this.isBoss = isBoss;
 
     if (!this.facingRight) {
       this.setFlipX(true);
@@ -84,6 +89,10 @@ export class Character extends ArcadeSprite {
 
   public getPosition(): Position {
     return { x: this.x, y: this.y };
+  }
+
+  public getIsBoss(): boolean {
+    return this.isBoss;
   }
 
   public getDead(): boolean {
@@ -171,8 +180,10 @@ export class Character extends ArcadeSprite {
     this.setTint(0x8844cc);
     this.setAlpha(0.8);
     this.scene.time.delayedCall(150, () => {
-      this.clearTint();
-      this.setAlpha(1);
+      if (this.active) {
+        this.clearTint();
+        this.setAlpha(1);
+      }
     });
 
     this.onDamaged?.();
@@ -182,6 +193,23 @@ export class Character extends ArcadeSprite {
     }
   }
 
+  public takeTrapDamage(
+    amount: number,
+    cooldownMs: number,
+    attacker?: Character | 'spear' | 'dread-aura'
+  ): boolean {
+    if (this.isDead) return false;
+
+    const now = this.scene.time.now;
+    if (now - this.lastTrapHitTime < cooldownMs) {
+      return false;
+    }
+
+    this.lastTrapHitTime = now;
+    this.takeDamage(amount, attacker);
+    return true;
+  }
+
   protected onDeathStart?(): void {}
   protected onAliveStart?(): void {}
   protected onDamaged?(): void {}
@@ -189,7 +217,7 @@ export class Character extends ArcadeSprite {
   private playHitEffect(): void {
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(100, () => {
-      this.clearTint();
+      if (this.active) this.clearTint();
     });
   }
 
