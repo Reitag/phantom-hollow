@@ -9,7 +9,7 @@
   ],
   "description": "Master magic spells, uncover relics, and battle fearsome bosses in a 2D fantasy action-adventure.",
   "private": true,
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0",
   "type": "module",
   "main": "main.js",
   "scripts": {
