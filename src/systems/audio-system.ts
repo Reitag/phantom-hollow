@@ -9,6 +9,9 @@ export class AudioSystem {
   private musicTween: Phaser.Tweens.Tween | null = null;
   private ambientTween: Phaser.Tweens.Tween | null = null;
 
+  private fadeInTween: Phaser.Tweens.Tween | null = null;
+  private fadeOutTween: Phaser.Tweens.Tween | null = null;
+
   constructor(private scene: Phaser.Scene) {}
 
   public play(key: string, config?: Phaser.Types.Sound.SoundConfig): void {
@@ -23,6 +26,8 @@ export class AudioSystem {
     this.currentKey = key;
 
     if (volume === 0) {
+      this.fadeInTween?.remove();
+      this.fadeOutTween?.remove();
       this.currentAmbient = null;
       this.destroySoundSafely(previousAmbient);
       this.destroySoundSafely(this.fadingAmbient);
@@ -31,6 +36,7 @@ export class AudioSystem {
     }
 
     if (previousAmbient && !previousAmbient.isPlaying) {
+      this.fadeInTween?.remove();
       this.destroySoundSafely(previousAmbient);
 
       if (
@@ -42,15 +48,20 @@ export class AudioSystem {
         this.fadingAmbient = null;
         this.currentAmbient = restoredAmbient;
 
-        this.scene.tweens.killTweensOf(restoredAmbient);
-        this.scene.tweens.add({
-          targets: restoredAmbient,
-          volume: volume,
+        this.fadeOutTween?.remove();
+        this.fadeOutTween = null;
+
+        const restoreProxy = { vol: restoredAmbient.volume };
+        this.fadeInTween = this.scene.tweens.add({
+          targets: restoreProxy,
+          vol: volume,
           duration: duration,
           onUpdate: (tween) => {
             if (!isSoundAlive(restoredAmbient)) {
               tween.remove();
+              return;
             }
+            restoredAmbient.setVolume(restoreProxy.vol);
           },
         });
         return;
@@ -58,14 +69,13 @@ export class AudioSystem {
     }
 
     if (this.fadingAmbient && this.fadingAmbient !== previousAmbient) {
+      this.fadeOutTween?.remove();
       this.destroySoundSafely(this.fadingAmbient);
       this.fadingAmbient = null;
     }
 
     const nextAmbient = this.scene.sound.add(key, { loop: true });
-    // Explicitly set 0 because Phaser/browser can ignore config volume on play
-    nextAmbient.volume = 0;
-
+    nextAmbient.volume = 0; // Explicity 0 for Browser
     this.currentAmbient = nextAmbient;
 
     const activateNextAmbient = () => {
@@ -78,30 +88,38 @@ export class AudioSystem {
       if (!isSoundAlive(nextAmbient)) return;
       nextAmbient.play();
 
-      this.scene.tweens.add({
-        targets: nextAmbient,
-        volume: volume,
+      this.fadeInTween?.remove();
+      const nextProxy = { vol: nextAmbient.volume };
+      this.fadeInTween = this.scene.tweens.add({
+        targets: nextProxy,
+        vol: volume,
         duration: duration,
         onUpdate: (tween) => {
           if (!isSoundAlive(nextAmbient)) {
             tween.remove();
+            return;
           }
+          nextAmbient.setVolume(nextProxy.vol);
         },
       });
     };
 
-    //if (previousAmbient) {
     if (previousAmbient && isSoundAlive(previousAmbient)) {
       this.fadingAmbient = previousAmbient;
-      this.scene.tweens.killTweensOf(previousAmbient);
-      this.scene.tweens.add({
-        targets: previousAmbient,
-        volume: 0,
+      this.fadeInTween?.remove();
+      this.fadeOutTween?.remove();
+
+      const prevProxy = { vol: previousAmbient.volume };
+      this.fadeOutTween = this.scene.tweens.add({
+        targets: prevProxy,
+        vol: 0,
         duration: duration,
         onUpdate: (tween) => {
           if (!isSoundAlive(previousAmbient)) {
             tween.remove();
+            return;
           }
+          previousAmbient.setVolume(prevProxy.vol);
         },
         onComplete: () => {
           if (this.fadingAmbient === previousAmbient) {
@@ -117,6 +135,9 @@ export class AudioSystem {
   }
 
   public stopAmbient(fade: boolean = true): void {
+    this.fadeInTween?.remove();
+    this.fadeOutTween?.remove();
+
     if (this.fadingAmbient) {
       this.destroySoundSafely(this.fadingAmbient);
       this.fadingAmbient = null;
@@ -131,16 +152,18 @@ export class AudioSystem {
     this.currentAmbient = null;
     this.currentKey = null;
 
-    if (fade) {
-      this.scene.tweens.killTweensOf(ambientToStop);
-      this.scene.tweens.add({
-        targets: ambientToStop,
-        volume: 0,
+    if (fade && isSoundAlive(ambientToStop)) {
+      const stopProxy = { vol: ambientToStop.volume };
+      this.fadeOutTween = this.scene.tweens.add({
+        targets: stopProxy,
+        vol: 0,
         duration: 1000,
         onUpdate: (tween) => {
           if (!isSoundAlive(ambientToStop)) {
             tween.remove();
+            return;
           }
+          ambientToStop.setVolume(stopProxy.vol);
         },
         onComplete: () => {
           this.destroySoundSafely(ambientToStop);
@@ -162,6 +185,17 @@ export class AudioSystem {
     });
 
     return this.scene.game.audioService.music.play(key, config);
+  }
+
+  public stopBackgroundMusic(): void {
+    this.musicTween?.remove();
+    this.musicTween = null;
+
+    this.scene.sound.getAllPlaying().forEach((sound) => {
+      if (sound.isMusic) {
+        this.destroySoundSafely(sound);
+      }
+    });
   }
 
   // Return instance
@@ -195,28 +229,34 @@ export class AudioSystem {
         this.musicTween.remove();
       }
 
+      const fadeOutProxy = { vol: musicTrack.volume };
       this.musicTween = this.scene.tweens.add({
-        targets: musicTrack,
-        volume: targetMusicVol * 0.15, // 15%
+        targets: fadeOutProxy,
+        vol: targetMusicVol * 0.15, // 15%
         duration: 150,
         onUpdate: (tween) => {
           if (!isSoundAlive(musicTrack)) {
             tween.remove();
+            return;
           }
+          musicTrack.setVolume(fadeOutProxy.vol);
         },
         onComplete: () => {
-          if (isSoundAlive(musicTrack)) {
-            this.musicTween = this.scene.tweens.add({
-              targets: musicTrack,
-              volume: targetMusicVol,
-              duration: durationMs,
-              onUpdate: (tween) => {
-                if (!isSoundAlive(musicTrack)) {
-                  tween.remove();
-                }
-              },
-            });
-          }
+          if (!isSoundAlive(musicTrack)) return;
+
+          const fadeInProxy = { vol: musicTrack.volume };
+          this.musicTween = this.scene.tweens.add({
+            targets: fadeInProxy,
+            vol: targetMusicVol,
+            duration: durationMs,
+            onUpdate: (tween) => {
+              if (!isSoundAlive(musicTrack)) {
+                tween.remove();
+                return;
+              }
+              musicTrack.setVolume(fadeInProxy.vol);
+            },
+          });
         },
       });
     }
@@ -229,14 +269,17 @@ export class AudioSystem {
         this.ambientTween.remove();
       }
 
+      const fadeOutProxy = { vol: ambientTrack.volume };
       this.ambientTween = this.scene.tweens.add({
-        targets: ambientTrack,
-        volume: targetAmbientVol * 0.05, // 5%
+        targets: fadeOutProxy,
+        vol: targetAmbientVol * 0.05, // 5%
         duration: 150,
         onUpdate: (tween) => {
           if (!isSoundAlive(ambientTrack) || this.currentAmbient !== ambientTrack) {
             tween.remove();
+            return;
           }
+          ambientTrack.setVolume(fadeOutProxy.vol);
         },
         onComplete: () => {
           if (
@@ -244,14 +287,17 @@ export class AudioSystem {
             this.currentAmbient === ambientTrack &&
             this.currentKey
           ) {
+            const fadeInProxy = { vol: ambientTrack.volume };
             this.ambientTween = this.scene.tweens.add({
-              targets: ambientTrack,
-              volume: targetAmbientVol,
+              targets: fadeInProxy,
+              vol: targetAmbientVol,
               duration: durationMs,
               onUpdate: (tween) => {
                 if (!isSoundAlive(ambientTrack) || this.currentAmbient !== ambientTrack) {
                   tween.remove();
+                  return;
                 }
+                ambientTrack.setVolume(fadeInProxy.vol);
               },
             });
           }

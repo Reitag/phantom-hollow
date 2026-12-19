@@ -6,7 +6,7 @@ export const fireRelic = (): InventoryItem => ({
   name: 'Fire Relic',
   description:
     'Passive: Fireball grants a charge of Combustion.\n' +
-    'At 3 charges, Fireball becomes an instant cast and deals a Critical Strike.\n' +
+    'At 3 charges, Fireball becomes an instant cast, travels faster, and deals a Critical Strike.\n' +
     'Only one relic can be carried.',
   iconKey: UI.FIRE_RELIC_ICON,
   maxStack: 1,

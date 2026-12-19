@@ -7,6 +7,8 @@ import { Player } from '@/entities/characters/player/player';
 import { ServiceKeys, ServiceLocator } from '@/infrastructure/service-locator';
 
 export class Dive extends CharacterState {
+  private readonly MAX_SOUND_DISTANCE = 600;
+
   private player: Player | null = null;
   private damage!: number;
   private isExploded = false;
@@ -34,7 +36,9 @@ export class Dive extends CharacterState {
     this.playAnimation(animKey);
 
     if (!this.player.getDead()) {
-      ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.BAT_AGGRO);
+      if (this.isPlayerInHearingRange()) {
+        ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.BAT_AGGRO);
+      }
     }
 
     this.character.scene.time.delayedCall(lifeTime, () => {
@@ -91,10 +95,23 @@ export class Dive extends CharacterState {
     const animKey = this.character.resolveAnimation(CHARACTER_ANIMATION_KEYS.DEATH);
     this.playAnimation(animKey);
 
-    ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.BAT_IMPACT);
+    if (this.isPlayerInHearingRange()) {
+      ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.BAT_IMPACT);
+    }
 
     this.character.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       this.character.destroy();
     });
+  }
+  private isPlayerInHearingRange(): boolean {
+    if (!this.player) return false;
+
+    const dist = Phaser.Math.Distance.Between(
+      this.character.x,
+      this.character.y,
+      this.player.x,
+      this.player.y
+    );
+    return dist <= this.MAX_SOUND_DISTANCE;
   }
 }

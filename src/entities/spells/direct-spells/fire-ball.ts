@@ -58,11 +58,20 @@ export class FireBall extends Spell {
   }
 
   public cast(): void {
+    const isEmpowered =
+      this.caster instanceof Player && this.modifier.isModifierExist(FIRE_ENERGY.id);
+
+    if (isEmpowered) {
+      this.speed = FIRE_BALL_STATS.SPEED * 1.5; // 450 instead of 300
+    }
+
+    const lifeTime = isEmpowered ? 750 : FIRE_BALL_STATS.LIFE_TIME;
+
     this.setSpellVelocity();
     this.playMainAnimation();
     this.playLaunchSound();
 
-    this.scene.time.delayedCall(FIRE_BALL_STATS.LIFE_TIME, () => {
+    this.scene.time.delayedCall(lifeTime, () => {
       if (!this.active) return;
       this.destroySpell();
     });

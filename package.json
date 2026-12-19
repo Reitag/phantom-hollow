@@ -14,7 +14,7 @@
   "main": "main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node tools/copy-legal-files.js && tsc && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "start": "electron .",

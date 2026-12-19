@@ -25,3 +25,6 @@ build-electron
 *.njsproj
 *.sln
 *.sw?
+
+public/CREDITS.txt
+public/THIRD_PARTY_LICENSES.txt

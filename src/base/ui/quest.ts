@@ -381,6 +381,14 @@ export abstract class Quest extends Board {
     this.updateScrollIndicator();
   }
 
+  protected closeQuestPermanently(): void {
+    this.unregisterQuestEvents();
+    this.board?.destroy();
+    this.board = null;
+    this.questMark?.destroy();
+    this.questMark = null;
+  }
+
   protected openBoard(): void {
     super.openBoard();
     ServiceLocator.resolve(ServiceKeys.audio).play(AUDIO.PAPER_OPEN);

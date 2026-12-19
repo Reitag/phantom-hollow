@@ -109,6 +109,21 @@ export class InventorySystem {
   }
 
   public destroySlot(index: number): void {
+    const slot = this.slots[index];
+
+    if (slot) {
+      const player = ServiceLocator.resolve(ServiceKeys.playerHandler).getPlayer();
+      const scene = player.scene;
+
+      if (slot.item.id === 'fireworm-fang') {
+        scene.events.emit('fireworm-fang:dropped');
+      }
+
+      if (slot.item.id === 'arcane-shard') {
+        scene.events.emit('crystal-shrine:dropped');
+      }
+    }
+
     this.slots[index] = null;
     this.updateUI();
     this.saveToData();

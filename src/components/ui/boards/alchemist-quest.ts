@@ -106,25 +106,11 @@ export class AlchemistQuest extends Quest {
     if (fangIndex === undefined) {
       sandbox.setText('Quest item has not been found');
     } else {
+      this.action.events.off('fireworm-fang:dropped', this.closeQuestPermanently, this);
+
       inventory.destroySlot(fangIndex);
       inventory.addItem(reward(), 1);
-      this.unregisterQuestEvents();
-      this.board?.destroy();
-      this.board = null;
-      this.questMark?.destroy();
-      this.questMark = null;
-
-      this.action.events.off(
-        'fire-worm:died',
-        (this.action as LevelOneScene).onFireWormDied,
-        this.action
-      );
-      this.action.events.off('fireworm-fang:looted', this.onAcceptedQuest, this);
-
-      SaveService.setQuestState(QUEST_IDS.ALCHEMIST_FIREWORM, 'done');
-      ServiceLocator.resolve(ServiceKeys.ui)
-        .getBoard<QuestLog>('quest-log')
-        .removeQuestAside(ALCHEMIST_QUEST_TEXT.TITLE);
+      this.closeQuestPermanently();
     }
   }
 
@@ -191,5 +177,24 @@ export class AlchemistQuest extends Quest {
     this.questMark?.changeMarkToCompleted();
 
     SaveService.setQuestState(QUEST_IDS.ALCHEMIST_FIREWORM, 'completed');
+
+    this.action.events.once('fireworm-fang:dropped', this.closeQuestPermanently, this);
+  }
+
+  protected closeQuestPermanently(): void {
+    super.closeQuestPermanently();
+
+    this.action.events.off(
+      'fire-worm:died',
+      (this.action as LevelOneScene).onFireWormDied,
+      this.action
+    );
+    this.action.events.off('fireworm-fang:looted', this.onAcceptedQuest, this);
+    this.action.events.off('fireworm-fang:dropped', this.closeQuestPermanently, this);
+
+    SaveService.setQuestState(QUEST_IDS.ALCHEMIST_FIREWORM, 'done');
+    ServiceLocator.resolve(ServiceKeys.ui)
+      .getBoard<QuestLog>('quest-log')
+      .removeQuestAside(ALCHEMIST_QUEST_TEXT.TITLE);
   }
 }

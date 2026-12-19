@@ -97,6 +97,10 @@ export class AiEvilWizard extends Boss {
   }
 
   protected chillBehaviour(): void {
+    if (this.isBusy) {
+      return;
+    }
+
     const fsm = this.boss.getStateMachine();
     const currentState = fsm.currentStateName;
 
@@ -107,10 +111,6 @@ export class AiEvilWizard extends Boss {
     if (this.dreadAura) {
       this.dreadAura.destroy();
       this.dreadAura = null;
-    }
-
-    if (this.isBusy) {
-      this.isBusy = false;
     }
 
     if (currentState !== ENEMY_STATES.PATROL) {

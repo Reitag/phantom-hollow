@@ -14,6 +14,10 @@ export function isSoundAlive(
     return false;
   }
 
+  if ('gainNode' in sound && !(sound as { gainNode: unknown }).gainNode) {
+    return false;
+  }
+
   return Boolean((sound as unknown as { currentConfig?: unknown }).currentConfig);
 }
 

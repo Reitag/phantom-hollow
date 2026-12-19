@@ -92,6 +92,7 @@ export class CrystalShrineQuest extends Quest {
 
     this.action.events.on('crystal-shrine:looted', this.pickingCrystal, this);
     this.action.events.once('crystal-shrine:completed', this.onAcceptedQuest, this);
+    this.action.events.once('crystal-shrine:dropped', this.closeQuestPermanently, this);
     this.questMark?.changeMarkToWaiting();
     ServiceLocator.resolve(ServiceKeys.ui).getBoard<QuestLog>('quest-log').addQuestAside({
       title: CRYSTAL_SHRINE_QUEST_TEXT.TITLE,
@@ -103,6 +104,9 @@ export class CrystalShrineQuest extends Quest {
   protected onAcceptedQuest(): void {
     if (!this.action.events.listeners('crystal-shrine:looted').length) {
       this.action.events.on('crystal-shrine:looted', this.pickingCrystal, this);
+    }
+    if (!this.action.events.listeners('crystal-shrine:dropped').length) {
+      this.action.events.once('crystal-shrine:dropped', this.closeQuestPermanently, this);
     }
     // accept button
     this.buttons.delete(this.acceptButton);
@@ -178,21 +182,24 @@ export class CrystalShrineQuest extends Quest {
     if (crystalIndex === undefined) {
       sandbox.setText('Quest item has not been found');
     } else {
+      this.action.events.off('crystal-shrine:dropped', this.closeQuestPermanently, this);
+
       inventory.destroySlot(crystalIndex);
       inventory.addItem(reward(), 1);
-      this.unregisterQuestEvents();
-      this.board?.destroy();
-      this.board = null;
-      this.questMark?.destroy();
-      this.questMark = null;
-
-      this.action.events.off('crystal-shrine:looted', this.pickingCrystal, this);
-      this.action.events.off('crystal-shrine:completed', this.onAcceptedQuest, this);
-
-      SaveService.setQuestState(QUEST_IDS.CRYSTAL, 'done');
-      ServiceLocator.resolve(ServiceKeys.ui)
-        .getBoard<QuestLog>('quest-log')
-        .removeQuestAside(CRYSTAL_SHRINE_QUEST_TEXT.TITLE);
+      this.closeQuestPermanently();
     }
+  }
+
+  protected closeQuestPermanently(): void {
+    super.closeQuestPermanently();
+
+    this.action.events.off('crystal-shrine:looted', this.pickingCrystal, this);
+    this.action.events.off('crystal-shrine:completed', this.onAcceptedQuest, this);
+    this.action.events.off('crystal-shrine:dropped', this.closeQuestPermanently, this);
+
+    SaveService.setQuestState(QUEST_IDS.CRYSTAL, 'done');
+    ServiceLocator.resolve(ServiceKeys.ui)
+      .getBoard<QuestLog>('quest-log')
+      .removeQuestAside(CRYSTAL_SHRINE_QUEST_TEXT.TITLE);
   }
 }

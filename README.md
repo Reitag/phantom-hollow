@@ -19,11 +19,11 @@ For the latest updates, see [CHANGELOG.md](./CHANGELOG.md).
 
 ## Screenshots
 
-| Combat & Spells | Boss Encounters |
+| Combat | Boss |
 | :---: | :---: |
 | ![Combat](./.github/assets/screenshot-1.png) | ![Boss](./.github/assets/screenshot-2.png) |
 
-| Exploration & Ruins | Quests & Shop |
+| Exploration | Quests |
 | :---: | :---: |
 | ![Exploration](./.github/assets/screenshot-3.png) | ![Quests & Shop](./.github/assets/screenshot-4.png) |
 
@@ -70,7 +70,7 @@ npm run build
 # Run desktop version via Electron
 npm start
 
-# Package desktop executable
+# Package desktop executable for Windows
 npm run start:build
 ```
 

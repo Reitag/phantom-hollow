@@ -444,7 +444,7 @@ export const MODIFIER_TOOLTIPS: {
       text: 'Combustion',
     },
     prop_1: {
-      text: 'At 3 charges, Fireball becomes an instant cast and deals a Critical Strike.',
+      text: 'At 3 charges, Fireball becomes an instant cast, travels faster, and deals a Critical Strike.',
     },
   },
   FROST_SKIN: {

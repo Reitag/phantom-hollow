@@ -217,7 +217,7 @@ export class LevelOneScene extends BaseScene {
     this.createAmbientZones();
 
     this.createMusicZones();
-    this.time.delayedCall(15000, () => this.setupMusicLoop(), [], this);
+    this.musicTimer = this.time.delayedCall(15000, () => this.setupMusicLoop(), [], this);
   }
 
   private createParallaxBackground(): void {
@@ -798,6 +798,12 @@ export class LevelOneScene extends BaseScene {
   }
 
   private setupMusicLoop(): void {
+    if (this.currentAmbient === 'cave') {
+      this.clearMusicTimer();
+      this.musicTimer = this.time.delayedCall(5000, () => this.defaultMusicLoop(), [], this);
+      return;
+    }
+
     this.currentTheme = 'default';
     this.lastMusicKey = MUSIC.MUSIC_1;
 
@@ -908,7 +914,11 @@ export class LevelOneScene extends BaseScene {
   }
 
   protected cleanup(): void {
+    this.clearMusicTimer();
+    this.clearRuinsPauseTimer();
     this.audio?.stopAmbient(false);
+    this.audio?.stopBackgroundMusic();
+    this.currentTheme = 'none';
     this.audio = null;
     this.currentAmbient = null;
     this.events.off('resume', this.resumeSceneHandlerBind);

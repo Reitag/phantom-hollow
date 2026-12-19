@@ -102,7 +102,6 @@ export class DreadAura extends Spell {
     }
 
     if (fromScene || !this.scene?.sys?.isActive()) {
-      this.aura?.destroy(fromScene);
       this.tween?.destroy();
       super.destroy(fromScene);
       return;
